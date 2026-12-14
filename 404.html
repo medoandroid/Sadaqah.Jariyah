@@ -11,7 +11,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#07130e" />
+    <meta name="theme-color" content="#06110D" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -24,28 +24,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/Sadaqah.Jariyah/assets/index-ZaA3o7M2.js"></script>
+    <script type="module" crossorigin src="/Sadaqah.Jariyah/assets/index-DB6ULtEi.js"></script>
     <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/rolldown-runtime-hePW80VL.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/sparkles-B6xteWh9.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/storageService-D8BSFKeh.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/check-WRh6I_nU.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/chevron-down-BPclDshN.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/search-CIsU4W_V.js">
-    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/x-zSgPX8FB.js">
-    <link rel="stylesheet" crossorigin href="/Sadaqah.Jariyah/assets/index-WOuR4EAg.css">
+    <link rel="modulepreload" crossorigin href="/Sadaqah.Jariyah/assets/createLucideIcon-CMIlnkxb.js">
+    <link rel="stylesheet" crossorigin href="/Sadaqah.Jariyah/assets/index-DkhPzl42.css">
   <link rel="manifest" href="/Sadaqah.Jariyah/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/Sadaqah.Jariyah/registerSW.js"></script></head>
-  <body class="bg-[#F8F7F4] dark:bg-[#07130e] text-stone-900 dark:text-stone-100 antialiased selection:bg-amber-100 selection:text-stone-900">
+  <body class="bg-[#F9F7F2] dark:bg-[#06110D] text-stone-900 dark:text-stone-100 antialiased selection:bg-amber-200/70 selection:text-stone-950">
     <div id="root">
-      <div id="initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Cairo', system-ui, sans-serif; text-align: center; padding: 24px; background-color: #12141A; color: #F8F7F4;">
-        <div style="width: 52px; height: 52px; border: 3px solid rgba(217, 119, 6, 0.2); border-top-color: #D97706; border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 18px;"></div>
-        <h2 style="font-size: 20px; font-weight: 700; color: #F8F7F4; margin: 0 0 4px 0;">صدقة جارية</h2>
-        <div style="display: inline-block; padding: 2px 10px; background-color: rgba(217, 119, 6, 0.2); border: 1px solid rgba(217, 119, 6, 0.4); border-radius: 9999px; font-size: 11px; color: #FCD34D; font-weight: bold; margin-bottom: 10px;">عائلة الشهاوي</div>
-        <p style="font-size: 13px; color: #94A3B8; margin: 0 0 16px 0;">جاري تحميل المنصة المباركة...</p>
+      <div id="initial-loader" style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Cairo', system-ui, sans-serif; text-align: center; padding: 24px; background: radial-gradient(circle at center, #0c261d 0%, #06110d 72%); color: #F9F7F2;">
+        <div style="width: 52px; height: 52px; border: 3px solid rgba(218, 174, 72, 0.22); border-top-color: #E6BA56; border-radius: 50%; animation: spin 0.9s linear infinite; margin-bottom: 18px;"></div>
+        <h2 style="font-size: 21px; font-weight: 700; color: #F9F7F2; margin: 0 0 6px 0;">صدقة جارية</h2>
+        <div style="font-size: 13px; color: #E6BA56; font-weight: 700; margin-bottom: 10px; letter-spacing: 0.02em;">عائلة الشهاوي</div>
+        <p style="font-size: 13px; color: #A8B8B0; margin: 0 0 16px 0;">جاري تهيئة المنصة المباركة...</p>
         
         <!-- Emergency Recovery Button if connection is slow or cache is stuck -->
-        <div id="loader-timeout-hint" style="display: none; max-width: 320px; margin-top: 12px; padding: 14px; border-radius: 16px; background-color: rgba(30, 41, 59, 0.7); border: 1px solid rgba(217, 119, 6, 0.3);">
-          <p style="font-size: 12px; color: #CBD5E1; margin: 0 0 10px 0; line-height: 1.5;">استغرق التحميل وقتاً أطول من المعتاد؟ اضغط هنا للتحديث ومسح التخزين القديم فوراً:</p>
-          <button onclick="if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister();});});}localStorage.clear();sessionStorage.clear();window.location.reload(true);" style="background: linear-gradient(135deg, #D97706, #B45309); color: white; border: none; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; font-family: 'Cairo', sans-serif;">
+        <div id="loader-timeout-hint" style="display: none; max-width: 320px; margin-top: 12px; padding: 14px; border-radius: 16px; background-color: rgba(11, 41, 31, 0.85); border: 1px solid rgba(218, 174, 72, 0.3);">
+          <p style="font-size: 12px; color: #D7E2DC; margin: 0 0 10px 0; line-height: 1.5;">استغرق التحميل وقتاً أطول من المعتاد؟ اضغط هنا للتحديث ومسح التخزين القديم فوراً:</p>
+          <button onclick="if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(regs){regs.forEach(function(r){r.unregister();});});}localStorage.clear();sessionStorage.clear();window.location.reload(true);" style="background: linear-gradient(135deg, #C68B18, #8E5B0B); color: white; border: none; padding: 8px 16px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; font-family: 'Cairo', sans-serif;">
             تحديث ومسح الذاكرة المؤقتة ↻
           </button>
         </div>
