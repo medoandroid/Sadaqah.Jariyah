@@ -52,6 +52,7 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
   const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPlaylist, setEditingPlaylist] = useState<CustomPlaylist | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = customPlaylistsService.subscribe((list) => {
@@ -117,10 +118,9 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
   };
 
   const handleDeletePlaylist = (id: string, title: string) => {
-    if (window.confirm(`هل أنت متأكد من حذف قائمة «${title}»؟`)) {
-      customPlaylistsService.deletePlaylist(id);
-      showToast(`تم حذف قائمة «${title}»`);
-    }
+    customPlaylistsService.deletePlaylist(id);
+    setConfirmDeleteId(null);
+    showToast(`تم حذف قائمة «${title}»`);
   };
 
   const handleRemoveSurah = (playlistId: string, surahNumber: number) => {
@@ -135,7 +135,7 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
   return (
     <div className="space-y-6 text-right animate-in fade-in duration-300">
       {/* Playlists Header Banner with Reciter Indicator & Add New Trigger */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#171A22] via-[#1C202B] to-[#171A22] border border-amber-500/35 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-[#071E16] via-[#0B2A20] to-[#061812] border border-amber-500/35 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-500/30 mb-1">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -198,8 +198,8 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
               key={playlist.id}
               className={`rounded-3xl border transition-all overflow-hidden flex flex-col justify-between shadow-xs ${
                 isThisPlaylistLoaded
-                  ? 'bg-[#151821] border-amber-500/60 shadow-xl ring-1 ring-amber-500/40'
-                  : 'bg-[#15171F] hover:bg-[#181B24] border-stone-850 hover:border-amber-500/30'
+                  ? 'bg-[#0B221A] border-amber-500/60 shadow-xl ring-1 ring-amber-500/40'
+                  : 'bg-[#0A1C15] hover:bg-[#0D241B] border-amber-500/15 hover:border-amber-500/35'
               }`}
             >
               {/* Top Card Body */}
@@ -238,25 +238,46 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
                   <div className="flex items-center gap-1">
                     {!playlist.isSystem && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPlaylist(playlist);
-                            setIsEditorOpen(true);
-                          }}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition-colors cursor-pointer"
-                          title="تعديل القائمة"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePlaylist(playlist.id, playlist.title)}
-                          className="p-1.5 rounded-lg text-stone-500 hover:text-rose-400 hover:bg-stone-800 transition-colors cursor-pointer"
-                          title="حذف القائمة"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {confirmDeleteId === playlist.id ? (
+                          <div className="flex items-center gap-1 bg-rose-950/70 border border-rose-500/40 px-2 py-1 rounded-xl">
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePlaylist(playlist.id, playlist.title)}
+                              className="text-[11px] font-bold text-rose-200 hover:text-white px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 transition-colors cursor-pointer"
+                            >
+                              تأكيد الحذف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="text-[11px] text-stone-300 hover:text-white px-1.5 py-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPlaylist(playlist);
+                                setIsEditorOpen(true);
+                              }}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer"
+                              title="تعديل القائمة"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(playlist.id)}
+                              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-400 hover:bg-white/10 transition-colors cursor-pointer"
+                              title="حذف القائمة"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </>
                     )}
 
@@ -300,7 +321,7 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
               </div>
 
               {/* Bottom Card Action Bar */}
-              <div className="p-4 border-t border-stone-800 bg-[#12141C] flex items-center justify-between gap-3">
+              <div className="p-4 border-t border-amber-500/15 bg-[#081611] flex items-center justify-between gap-3">
                 {/* Play Full Playlist Button */}
                 <button
                   type="button"
@@ -329,7 +350,7 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setExpandedPlaylistId(isExpanded ? null : playlist.id)}
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-stone-300 hover:text-white hover:bg-stone-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-stone-300 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>{isExpanded ? 'إخفاء السور' : `عرض السور والتعديل (${surahsInPlaylist.length})`}</span>
                   {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -338,7 +359,7 @@ export const PlaylistsSection: React.FC<PlaylistsSectionProps> = ({
 
               {/* Expandable Tracklist Drawer with Reordering & Deletion */}
               {isExpanded && (
-                <div className="p-4 border-t border-stone-800 bg-[#0E1015] space-y-2 max-h-80 overflow-y-auto">
+                <div className="p-4 border-t border-amber-500/15 bg-[#06120D] space-y-2 max-h-80 overflow-y-auto">
                   <div className="text-[11px] font-bold text-stone-400 px-1 mb-2 flex items-center justify-between">
                     <span>اختر سورة للبدء منها مع إمكانية إعادة الترتيب:</span>
                     <button

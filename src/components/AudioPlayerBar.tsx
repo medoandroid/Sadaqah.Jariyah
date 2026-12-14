@@ -150,19 +150,16 @@ export const AudioPlayerBar: React.FC = () => {
 
   return (
     <>
-      {/* Floating Quranic Liquid Glass Player Island */}
+      {/* Floating Quranic Apple Liquid Glass Player Island */}
       <div
-        className="fixed bottom-[4.4rem] sm:bottom-4 lg:bottom-4 left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:w-[94%] sm:max-w-3xl lg:max-w-4xl z-50 text-stone-100 select-none animate-in slide-in-from-bottom-4 duration-300"
+        className="fixed bottom-[5.25rem] lg:bottom-4 left-2.5 right-2.5 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[92%] sm:max-w-3xl lg:max-w-4xl z-50 text-stone-100 select-none animate-fade-in-up"
         role="region"
         aria-label="المشغل القرآني العائم"
       >
-        <div className="relative rounded-2xl sm:rounded-3xl backdrop-blur-2xl bg-[#09120e]/90 dark:bg-[#040e09]/92 border border-white/20 dark:border-amber-500/30 shadow-[0_16px_40px_-10px_rgba(0,0,0,0.55),0_4px_16px_rgba(217,119,6,0.14)] ring-1 ring-white/10 p-2 sm:p-2.5 sm:px-4 flex flex-col gap-1 transition-all overflow-visible">
+        <div className="relative rounded-[24px] sm:rounded-[28px] liquid-glass-hud p-2.5 sm:p-3 sm:px-4 flex flex-col gap-1.5 transition-all overflow-visible">
           
-          {/* Top Liquid Glass Specular Highlight Rim */}
-          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-300/70 to-transparent pointer-events-none rounded-t-2xl sm:rounded-t-3xl" />
-
-          {/* Ambient Golden Core Glow */}
-          <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-64 h-10 bg-amber-500/15 blur-xl pointer-events-none rounded-full" />
+          {/* Top Apple Liquid Glass Specular Highlight Rim */}
+          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent pointer-events-none" />
 
           {/* Feedback Toast Banner */}
           {toastMessage && (

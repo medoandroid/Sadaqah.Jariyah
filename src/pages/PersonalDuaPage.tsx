@@ -7,27 +7,18 @@ import {
   Copy,
   Check,
   Star,
-  Share2,
   Sparkles,
   BookOpen,
-  Download,
   Search,
-  Filter,
-  Volume2,
-  RotateCcw,
-  CheckCircle2,
   X,
-  Send,
-  User,
-  Quote
 } from 'lucide-react';
 import { PersonalDua } from '../types';
 import { personalDuaService } from '../services/personalDuaService';
 import { userProfileService } from '../services/userProfileService';
 import { CustomSelect } from '../components/CustomSelect';
 import { recordDedication } from '../services/dedicationService';
+import { playTasbeehBeadSound } from '../utils/soundEffects';
 import { Star8Rosette, ArabesqueDivider } from '../components/IslamicDecoration';
-import { HONORED_PERSONS } from '../data/persons';
 
 interface PersonalDuaPageProps {
   onOpenDedicationForDua?: (duaTitle: string) => void;
@@ -50,18 +41,20 @@ const INSPIRATIONAL_PHRASES = [
   'اللَّهُمَّ اجْعَلْ قَبْرَهُ رَوْضَةً مِنْ رِيَاضِ الجَنَّةِ وَلا تَجْعَلْهُ حُفْرَةً مِنْ حُفَرِ النَّارِ.',
   'اللَّهُمَّ إِنَّكَ عَفُوٌّ كَرِيمٌ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي وَعَنْ وَالِدَيَّ.',
   'رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيراً.',
-  'اللَّهُمَّ يَا فَاِرجَ الهَمِّ وَيَا كَاشِفَ الغَمِّ فَرِّجْ هَمِّي وَيَسِّرْ أَمْرِي.',
+  'اللَّهُمَّ يَا فَارِجَ الهَمِّ وَيَا كَاشِفَ الغَمِّ فَرِّجْ هَمِّي وَيَسِّرْ أَمْرِي.',
   'اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ المَسْأَلَةِ، وَخَيْرَ الدُّعَاءِ، وَخَيْرَ النَّجَاحِ.',
 ];
 
-export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicationForDua, onOpenProfile }) => {
+export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({
+  onOpenDedicationForDua,
+  onOpenProfile,
+}) => {
   const [profile, setProfile] = useState(userProfileService.getProfile());
   const [duasList, setDuasList] = useState<PersonalDua[]>([]);
   const [activeCategory, setActiveCategory] = useState<string>('الكل');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Editor Modal State
   const [showEditor, setShowEditor] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [titleInput, setTitleInput] = useState<string>('');
@@ -69,42 +62,34 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
   const [categoryInput, setCategoryInput] = useState<string>('الأموات والأرحام');
   const [targetPersonInput, setTargetPersonInput] = useState<string>('عمامي الأربعة رحمهم الله');
 
-  // Recite Mode Modal State
   const [recitingDua, setRecitingDua] = useState<PersonalDua | null>(null);
   const [reciteCounter, setReciteCounter] = useState<number>(0);
-
-  // Delete Confirmation Modal
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadDuas();
-    const unsub = userProfileService.subscribe((p) => {
-      setProfile(p);
-    });
-    return unsub;
-  }, []);
 
   const loadDuas = () => {
     setDuasList(personalDuaService.getPersonalDuas());
   };
+
+  useEffect(() => {
+    loadDuas();
+    return userProfileService.subscribe(setProfile);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2500);
   };
 
-  // Open editor for creating new Dua
   const handleOpenCreate = () => {
-    const profile = userProfileService.getProfile();
+    const p = userProfileService.getProfile();
     setEditingId(null);
     setTitleInput('');
     setTextInput('');
     setCategoryInput('الأموات والأرحام');
-    setTargetPersonInput(profile.closestRelative || 'عمامي الأربعة رحمهم الله');
+    setTargetPersonInput(p.closestRelative || 'عمامي الأربعة رحمهم الله');
     setShowEditor(true);
   };
 
-  // Open editor for existing Dua
   const handleOpenEdit = (dua: PersonalDua) => {
     setEditingId(dua.id);
     setTitleInput(dua.title);
@@ -114,7 +99,6 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
     setShowEditor(true);
   };
 
-  // Save new or updated Dua
   const handleSaveDua = (e: React.FormEvent) => {
     e.preventDefault();
     if (!titleInput.trim() || !textInput.trim()) {
@@ -137,14 +121,13 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
         category: categoryInput,
         targetPerson: targetPersonInput,
       });
-      showToast('تم حفظ دعائك المبارك في المتصفح بنجاح');
+      showToast('تم حفظ دعائك المبارك بنجاح');
     }
 
     loadDuas();
     setShowEditor(false);
   };
 
-  // Delete Dua
   const handleConfirmDelete = () => {
     if (!deletingId) return;
     personalDuaService.deletePersonalDua(deletingId);
@@ -153,31 +136,27 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
     showToast('تم حذف الدعاء بنجاح');
   };
 
-  // Toggle favorite
   const handleToggleFavorite = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     personalDuaService.toggleFavorite(id);
     loadDuas();
   };
 
-  // Copy text to clipboard
   const handleCopyText = (text: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     navigator.clipboard.writeText(text);
     showToast('تم نسخ نص الدعاء إلى الحافظة');
   };
 
-  // Dedicate Thawab for this Dua
   const handleDedicateThawab = (dua: PersonalDua, e: React.MouseEvent) => {
     e.stopPropagation();
-    recordDedication('dua', dua.title, 'all', 1, 'داعي مخلص');
+    recordDedication('dua', dua.title, 'all', 1, profile.userName || 'داعي مخلص');
     showToast(`تم إهداء ثواب (${dua.title}) لأرواحهم الطاهرة`);
     if (onOpenDedicationForDua) {
       onOpenDedicationForDua(dua.title);
     }
   };
 
-  // Insert inspirational phrase
   const handleInsertPhrase = (phrase: string) => {
     setTextInput((prev) => {
       const trimmed = prev.trim();
@@ -185,14 +164,12 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
     });
   };
 
-  // Export all as text
   const handleExportAll = () => {
     const text = personalDuaService.exportAllAsText();
     navigator.clipboard.writeText(text);
-    showToast('تم نسخ جميع أدعيتك الشخصية كملف نصي كامل');
+    showToast('تم نسخ جميع أدعيتك الشخصية بنجاح');
   };
 
-  // Filtered list
   const filteredDuas = useMemo(() => {
     return duasList.filter((dua) => {
       const matchesSearch =
@@ -202,7 +179,6 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
         (dua.targetPerson && dua.targetPerson.toLowerCase().includes(searchQuery.toLowerCase()));
 
       if (!matchesSearch) return false;
-
       if (activeCategory === 'الكل') return true;
       if (activeCategory === 'المفضلة') return dua.isFavorite;
       return dua.category === activeCategory;
@@ -210,88 +186,78 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
   }, [duasList, activeCategory, searchQuery]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-right select-none">
-      
-      {/* Toast Alert */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7 text-right select-none">
       {toastMessage && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-stone-900/95 text-amber-200 text-xs font-semibold shadow-2xl backdrop-blur-md border border-amber-500/25 animate-in fade-in zoom-in-95 duration-150 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400" />
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl liquid-glass-hud text-amber-200 text-xs font-semibold shadow-2xl animate-fade-scale flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#E6BA56]" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="relative p-6 sm:p-10 rounded-3xl border border-stone-200/90 dark:border-stone-800 bg-gradient-to-b from-white via-[#FCFBF8] to-stone-50/70 dark:from-stone-900 dark:via-stone-900/90 dark:to-stone-950 shadow-md overflow-hidden text-center">
-        
-        {/* Subtle geometric star watermark */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.05] pointer-events-none">
-          <Star8Rosette className="w-[500px] h-[500px] text-amber-900 dark:text-amber-200" />
+      {/* Hero Glass Banner */}
+      <div className="relative p-6 sm:p-10 rounded-[30px] dmda-glass-emerald text-white overflow-hidden text-center">
+        <div className="absolute inset-0 flex items-center justify-center opacity-[0.05] pointer-events-none">
+          <Star8Rosette className="w-[460px] h-[460px] text-amber-200" />
         </div>
 
         <div className="relative z-10 max-w-3xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/70 dark:bg-stone-800 text-amber-900 dark:text-amber-300 text-xs font-semibold">
-            <Heart className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400 fill-amber-800/20" />
-            <span>مساحتك الإيمانية الخاصة للمناجاة وحفظ الدعاء</span>
+          <div className="text-xs font-bold text-[#E6BA56]">
+            مساحتك الإيمانية الخاصة للمناجاة وحفظ الدعاء
           </div>
 
-          <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+          <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-white tracking-tight">
             أدعيتي ومناجاتي الخاصة
           </h1>
 
-          <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed max-w-2xl mx-auto">
+          <p className="font-amiri text-base sm:text-lg text-amber-100/90 leading-relaxed max-w-2xl mx-auto">
             «وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ»
-            <br />
-            <span className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-1 block">
-              اكتب أدعيتك الخاصة بقلب حاضر واحفظها محلياً في جهازك لترددها في أوقات الإجابة أو تهدي ثوابها لمن تحب.
-            </span>
           </p>
 
-          {/* Quick CTA Actions */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
+          <p className="text-xs sm:text-sm text-stone-300 max-w-xl mx-auto">
+            اكتب أدعيتك الخاصة واحفظها لترددها في أوقات الإجابة أو تهدي ثوابها لمن تحب.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
+              type="button"
               onClick={handleOpenCreate}
-              className="px-6 py-2.5 rounded-2xl bg-amber-800 hover:bg-amber-900 text-white font-amiri text-base font-bold shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center gap-2 active:scale-95"
+              className="min-h-[44px] px-6 py-2.5 rounded-2xl dmda-gold-gradient hover:brightness-110 text-white font-amiri text-base font-bold shadow-md transition-all cursor-pointer flex items-center gap-2 dmda-tactile-btn"
             >
-              <Plus className="w-4 h-4 text-amber-300 stroke-[2.5]" />
+              <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>كتابة دعاء جديد</span>
             </button>
 
             <button
+              type="button"
               onClick={handleExportAll}
-              className="px-4 py-2.5 rounded-2xl bg-white dark:bg-stone-800 hover:bg-stone-50 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2 active:scale-95"
-              title="نسخ جميع أدعيتي المحفوظة كنص كامل"
+              className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center gap-2"
             >
-              <Copy className="w-4 h-4 text-stone-400" />
+              <Copy className="w-4 h-4 text-[#E6BA56]" />
               <span>نسخ جميع أدعيتي</span>
             </button>
           </div>
         </div>
-
       </div>
 
-      {/* Tailored Kinship & Friendship Prayers Card */}
-      <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-br from-amber-50/90 via-stone-50/70 to-amber-50/90 dark:from-stone-900 dark:via-stone-850 dark:to-stone-900 border border-amber-300/80 dark:border-amber-700/50 shadow-sm space-y-4 text-right">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-amber-200/60 dark:border-stone-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-800 dark:text-amber-300">
-              <Sparkles className="w-4 h-4" />
+      {/* Tailored Kinship & Friendship Prayers */}
+      <div className="p-5 sm:p-7 rounded-[28px] liquid-glass-panel space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-stone-200/70 dark:border-white/10 pb-3">
+          <div>
+            <div className="text-[11px] font-bold text-amber-800 dark:text-[#E6BA56]">
+              صلة القرابة والوفاء · {userProfileService.getConnectionBadge(profile)}
             </div>
-            <div>
-              <h3 className="font-amiri text-lg font-bold text-stone-900 dark:text-stone-100">
-                أدعية مهداة مخصصة لصلتك بهم ({userProfileService.getConnectionBadge(profile)})
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                أدعية صيغت بوفاء وإخلاص لتناسب علاقتك بالأعمام الكرام وتعينك على برهم
-              </p>
-            </div>
+            <h3 className="font-amiri text-xl font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+              أدعية مخصصة لصلتك بالأعمام الكرام
+            </h3>
           </div>
 
           {onOpenProfile && (
             <button
+              type="button"
               onClick={onOpenProfile}
-              className="text-xs text-amber-800 dark:text-amber-400 font-bold hover:underline cursor-pointer"
+              className="text-xs text-amber-800 dark:text-[#E6BA56] font-bold hover:underline underline-offset-4 cursor-pointer"
             >
-              {profile.hasConfigured ? 'تعديل صلتك بهم' : 'تحديد صلتك بالأعمام 🌿'}
+              {profile.hasConfigured ? 'تعديل صلتك بهم' : 'تحديد صلتك بالأعمام'}
             </button>
           )}
         </div>
@@ -300,33 +266,35 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
           {userProfileService.getSmartTailoredPrayers(profile).map((p, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-2xl bg-white dark:bg-stone-850 border border-stone-200/80 dark:border-stone-750 space-y-3 flex flex-col justify-between"
+              className="p-4 sm:p-5 rounded-2xl dmda-glass-card space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-2">
-                <span className="text-xs font-bold text-amber-900 dark:text-amber-300 block">
+                <span className="text-xs font-bold text-amber-900 dark:text-[#E6BA56] block">
                   {p.title}
                 </span>
-                <p className="font-amiri text-sm sm:text-base text-stone-800 dark:text-stone-200 leading-relaxed text-justify">
+                <p className="font-amiri text-base text-stone-800 dark:text-stone-200 leading-relaxed">
                   «{p.arabic}»
                 </p>
-                <span className="text-[11px] text-stone-600 dark:text-stone-300 block font-sans font-medium">
-                  ✨ {p.virtue}
+                <span className="text-[11px] text-stone-500 dark:text-stone-400 block">
+                  {p.virtue}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100 dark:border-stone-800 text-xs">
+              <div className="flex items-center justify-between pt-2.5 border-t border-stone-200/70 dark:border-white/10 text-xs">
                 <button
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(p.arabic);
                     showToast('تم نسخ الدعاء المبارك');
                   }}
-                  className="flex items-center gap-1 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer"
+                  className="flex items-center gap-1 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>نسخ</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     personalDuaService.savePersonalDua({
                       title: p.title,
@@ -337,7 +305,7 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                     loadDuas();
                     showToast('تم حفظ الدعاء في قائمة أدعيتك الشخصية');
                   }}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-800/10 hover:bg-amber-800 hover:text-white text-amber-900 dark:text-amber-300 font-bold transition-all cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/22 text-amber-900 dark:text-[#E6BA56] font-bold transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>إضافة لقائمتي</span>
@@ -347,9 +315,9 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
           ))}
         </div>
       </div>
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3 sm:p-4 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 shadow-xs">
-        
-        {/* Search Input */}
+
+      {/* Liquid Glass Search & Categories Bar */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3.5 rounded-[24px] liquid-glass-panel">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -357,42 +325,42 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث في عناوين ونصوص أدعيتك الشخصية..."
-            className="w-full pr-10 pl-4 py-2 text-xs sm:text-sm rounded-2xl bg-stone-50 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700 focus:outline-hidden focus:border-amber-700 text-stone-900 dark:text-stone-100"
+            className="w-full pr-10 pl-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-white/75 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-stone-100"
           />
         </div>
 
-        {/* Categories Bar */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
+              type="button"
               onClick={() => setActiveCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 activeCategory === cat
-                  ? 'bg-amber-800 text-white shadow-xs font-bold'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:text-stone-900 hover:bg-stone-200/70'
+                  ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8] font-bold'
+                  : 'text-stone-600 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/10'
               }`}
             >
               {cat === 'المفضلة' ? '★ المفضلة' : cat}
             </button>
           ))}
         </div>
-
       </div>
 
-      {/* DUAS LIST GRID */}
+      {/* Duas List Grid */}
       {filteredDuas.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 space-y-4">
-          <Heart className="w-12 h-12 text-amber-700/40 mx-auto" />
+        <div className="py-16 px-4 text-center rounded-[28px] liquid-glass-panel space-y-4">
+          <Heart className="w-11 h-11 text-amber-700/50 dark:text-[#E6BA56]/50 mx-auto" />
           <div className="font-amiri text-xl font-bold text-stone-800 dark:text-stone-200">
             لا توجد أدعية في هذا القسم حالياً
           </div>
-          <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-stone-500 dark:text-stone-400 max-w-md mx-auto leading-relaxed">
             يمكنك كتابة مناجاتك ودعائك الخاص وحفظه بنقرة واحدة ليبقى معك دائماً.
           </p>
           <button
+            type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-800 text-white text-xs font-bold hover:bg-amber-900 cursor-pointer shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl dmda-gold-gradient text-white text-xs font-bold hover:brightness-110 cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>كتابة دعاء جديد</span>
@@ -403,28 +371,34 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
           {filteredDuas.map((dua) => (
             <div
               key={dua.id}
-              className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 hover:border-amber-600/40 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group relative"
+              className="p-5 sm:p-6 rounded-[26px] dmda-glass-card flex flex-col justify-between group"
             >
               <div>
-                {/* Card Top: Badges & Favorite Star */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-700/50 text-amber-900 dark:text-amber-300 font-semibold">
-                      {dua.category}
-                    </span>
+                {/* Clean Unboxed Metadata Header */}
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                    <span className="text-amber-800 dark:text-[#E6BA56]">{dua.category}</span>
                     {dua.targetPerson && (
-                      <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-medium">
-                        المقصود: {dua.targetPerson}
-                      </span>
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{dua.targetPerson}</span>
+                      </>
+                    )}
+                    {(dua.reciteCount ?? 0) > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">رُدّد {dua.reciteCount} مرة</span>
+                      </>
                     )}
                   </div>
 
                   <button
+                    type="button"
                     onClick={(e) => handleToggleFavorite(dua.id, e)}
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                       dua.isFavorite
-                        ? 'text-amber-500 fill-amber-500'
-                        : 'text-stone-300 hover:text-amber-500'
+                        ? 'text-amber-500'
+                        : 'text-stone-400 hover:text-amber-500'
                     }`}
                     title={dua.isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
                   >
@@ -432,73 +406,69 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                   </button>
                 </div>
 
-                {/* Title */}
-                <h3 className="font-amiri text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mb-3 group-hover:text-amber-900 dark:group-hover:text-amber-300 transition-colors">
+                <h3 className="font-amiri text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 mb-3">
                   {dua.title}
                 </h3>
 
-                {/* Supplication Arabic Text */}
-                <div className="p-4 rounded-2xl bg-amber-50/40 dark:bg-stone-800/40 border border-amber-200/40 dark:border-stone-750 mb-4">
-                  <p className="font-amiri text-base sm:text-lg text-stone-800 dark:text-stone-200 leading-[2.1] select-text">
+                <div className="p-4 rounded-2xl bg-amber-50/45 dark:bg-black/25 border border-amber-500/15 mb-4">
+                  <p className="font-amiri text-base sm:text-lg text-stone-800 dark:text-stone-200 leading-[2.05] select-text">
                     «{dua.text}»
                   </p>
                 </div>
               </div>
 
-              {/* Card Footer Toolbar */}
-              <div className="pt-3 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2 flex-wrap">
-                
-                {/* Recite Mode Trigger */}
+              <div className="pt-3 border-t border-stone-200/70 dark:border-white/10 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={() => {
                       setRecitingDua(dua);
                       setReciteCounter(0);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
-                    title="فتح وضع الترديد والذكر بالعداد"
+                    className="min-h-[36px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>ترديد ومناجاة</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={(e) => handleDedicateThawab(dua, e)}
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100/70 hover:bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-semibold transition-all cursor-pointer active:scale-95"
-                    title="إهداء ثواب هذا الدعاء للمتوفين"
+                    className="min-h-[36px] flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 text-amber-900 dark:text-[#E6BA56] text-xs font-semibold transition-all cursor-pointer"
                   >
-                    <Heart className="w-3.5 h-3.5 text-amber-700" />
+                    <Heart className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">إهداء ثوابه</span>
                   </button>
                 </div>
 
-                {/* Action Icons: Copy, Edit, Delete */}
                 <div className="flex items-center gap-1">
                   <button
+                    type="button"
                     onClick={(e) => handleCopyText(dua.text, e)}
-                    className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                    className="p-2 rounded-lg text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-white/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
                     title="نسخ نص الدعاء"
                   >
                     <Copy className="w-4 h-4" />
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleOpenEdit(dua)}
-                    className="p-1.5 rounded-lg text-stone-400 hover:text-amber-800 dark:hover:text-amber-400 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                    className="p-2 rounded-lg text-stone-500 hover:text-amber-800 dark:hover:text-[#E6BA56] hover:bg-white/60 dark:hover:bg-white/10 transition-colors cursor-pointer"
                     title="تعديل الدعاء"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setDeletingId(dua.id)}
-                    className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                    className="p-2 rounded-lg text-stone-500 hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
                     title="حذف الدعاء"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-
               </div>
             </div>
           ))}
@@ -507,12 +477,17 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
 
       {/* COMPOSER / EDITOR MODAL */}
       {showEditor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-2xl bg-white dark:bg-stone-900 rounded-3xl p-6 sm:p-8 text-right space-y-5 shadow-2xl border border-stone-200 dark:border-stone-800 max-h-[92vh] overflow-y-auto">
-            
-            <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
+        <div
+          onClick={() => setShowEditor(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm animate-fade-scale"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl liquid-glass-panel rounded-[30px] p-6 sm:p-8 text-right space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200/70 dark:border-white/10">
               <div className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-amber-700 fill-amber-700/20" />
+                <Heart className="w-5 h-5 text-amber-700 dark:text-[#E6BA56]" />
                 <h3 className="font-amiri text-2xl font-bold text-stone-900 dark:text-stone-100">
                   {editingId ? 'تعديل الدعاء المحفوظ' : 'كتابة وحفظ دعاء مبارك'}
                 </h3>
@@ -527,8 +502,6 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
             </div>
 
             <form onSubmit={handleSaveDua} className="space-y-4">
-              
-              {/* Dua Title */}
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
                   عنوان الدعاء *
@@ -539,11 +512,10 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                   placeholder="مثال: دعاء قيام الليل، دعاء لعمي رمضان، دعاء تفريج الكرب"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-hidden focus:border-amber-700 text-stone-900 dark:text-stone-100"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white/80 dark:bg-black/30 border border-stone-200 dark:border-white/15 rounded-xl focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-stone-100"
                 />
               </div>
 
-              {/* Category & Target Person in 2 Columns */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <CustomSelect
@@ -563,42 +535,37 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5 flex items-center justify-between">
-                    <span>المقصود بالدعاء</span>
-                    {profile.closestRelative && (
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-normal">
-                        طرفك الأقرب متاح بنقرة واحدة
-                      </span>
-                    )}
+                  <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
+                    المقصود بالدعاء
                   </label>
                   <input
                     type="text"
                     placeholder="مثال: والدي، أمي، عمامي الأربعة رحمهم الله..."
                     value={targetPersonInput}
                     onChange={(e) => setTargetPersonInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-hidden focus:border-amber-700 text-stone-900 dark:text-stone-100"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white/80 dark:bg-black/30 border border-stone-200 dark:border-white/15 rounded-xl focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-stone-100"
                   />
                   <div className="flex flex-wrap gap-1 pt-1.5">
                     {profile.closestRelative && (
                       <button
                         type="button"
                         onClick={() => setTargetPersonInput(profile.closestRelative)}
-                        className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 text-[10px] font-bold border border-amber-300 dark:border-amber-700 cursor-pointer"
+                        className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-900 dark:text-[#E6BA56] text-[10px] font-bold border border-amber-500/30 cursor-pointer"
                       >
-                        ❤️ {profile.closestRelative}
+                        {profile.closestRelative}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setTargetPersonInput('عمامي الأربعة رحمهم الله')}
-                      className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-[10px] border border-stone-200 dark:border-stone-700 cursor-pointer"
+                      className="px-2 py-0.5 rounded-md bg-white/60 dark:bg-white/10 text-stone-700 dark:text-stone-300 text-[10px] border border-stone-200 dark:border-white/10 cursor-pointer"
                     >
                       عمامي الأربعة رحمهم الله
                     </button>
                     <button
                       type="button"
                       onClick={() => setTargetPersonInput('لوالديّ الكرام')}
-                      className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-[10px] border border-stone-200 dark:border-stone-700 cursor-pointer"
+                      className="px-2 py-0.5 rounded-md bg-white/60 dark:bg-white/10 text-stone-700 dark:text-stone-300 text-[10px] border border-stone-200 dark:border-white/10 cursor-pointer"
                     >
                       لوالديّ الكرام
                     </button>
@@ -606,7 +573,6 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                 </div>
               </div>
 
-              {/* Dua Textarea */}
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-stone-300 mb-1.5">
                   نص الدعاء المبارك *
@@ -617,14 +583,13 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                   placeholder="اكتب هنا دعاءك ومناجاتك بخشوع وطمأنينة..."
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
-                  className="w-full px-3.5 py-3 text-base font-amiri leading-relaxed bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 rounded-xl focus:outline-hidden focus:border-amber-700 text-stone-900 dark:text-stone-100"
+                  className="w-full px-3.5 py-3 text-base font-amiri leading-relaxed bg-white/80 dark:bg-black/30 border border-stone-200 dark:border-white/15 rounded-xl focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-stone-100"
                 />
               </div>
 
-              {/* Quick Starter Inspirational Phrases */}
               <div>
                 <label className="block text-[11px] font-semibold text-stone-500 dark:text-stone-400 mb-1.5">
-                  💡 اضغط على أي صيغة لإضافتها إلى نص دعائك:
+                  اضغط على أي صيغة مأثورة لإضافتها إلى نص دعائك:
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {profile.closestRelative && (
@@ -637,9 +602,9 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                             : `اللَّهُمَّ اغْفِرْ لِـ ${profile.closestRelative} وَارْحَمْهُ وَاجْعَلْ قَبْرَهُ رَوْضَةً مِنْ رِيَاضِ الْجَنَّةِ.`
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/80 text-amber-950 dark:text-amber-200 text-[11px] font-amiri font-bold transition-colors cursor-pointer border border-amber-300 dark:border-amber-700 text-right truncate max-w-xs"
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-950 dark:text-[#FCE7A8] text-[11px] font-amiri font-bold transition-colors cursor-pointer border border-amber-500/30 text-right truncate max-w-xs"
                     >
-                      ✨ دعاء لـ ({profile.closestRelative})
+                      دعاء لـ ({profile.closestRelative})
                     </button>
                   )}
                   {INSPIRATIONAL_PHRASES.map((phrase, idx) => (
@@ -647,7 +612,7 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                       key={idx}
                       type="button"
                       onClick={() => handleInsertPhrase(phrase)}
-                      className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-amber-100/70 dark:bg-stone-800 dark:hover:bg-stone-750 text-stone-700 dark:text-stone-300 text-[11px] font-amiri transition-colors cursor-pointer border border-stone-200/60 dark:border-stone-700 text-right truncate max-w-xs"
+                      className="px-2.5 py-1 rounded-lg bg-white/60 hover:bg-amber-500/12 dark:bg-white/[0.06] dark:hover:bg-white/12 text-stone-700 dark:text-stone-300 text-[11px] font-amiri transition-colors cursor-pointer border border-stone-200/70 dark:border-white/10 text-right truncate max-w-xs"
                       title={phrase}
                     >
                       {phrase}
@@ -656,40 +621,44 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
                 </div>
               </div>
 
-              {/* Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-200 dark:border-stone-800">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-stone-200/70 dark:border-white/10">
                 <button
                   type="button"
                   onClick={() => setShowEditor(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/10 cursor-pointer"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold shadow-md cursor-pointer flex items-center gap-1.5"
+                  className="px-6 py-2.5 rounded-xl dmda-gold-gradient text-white text-xs font-bold shadow-md cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
-                  <span>حفظ الدعاء محلياً</span>
+                  <span>حفظ الدعاء</span>
                 </button>
               </div>
-
             </form>
           </div>
         </div>
       )}
 
-      {/* RECITE MODE POPUP (Interactive Counter & Large Typography) */}
+      {/* RECITE MODE POPUP */}
       {recitingDua && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-xl bg-[#FAF8F5] dark:bg-stone-900 rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-2xl border border-amber-600/30">
-            
-            <div className="flex items-center justify-between pb-3 border-b border-amber-200/50 dark:border-stone-800">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-400 text-xs font-bold">
+        <div
+          onClick={() => setRecitingDua(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/75 backdrop-blur-md animate-fade-scale"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl liquid-glass-panel rounded-[30px] p-6 sm:p-8 text-center space-y-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200/70 dark:border-white/10">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-[#E6BA56] text-xs font-bold">
                 <Sparkles className="w-4 h-4" />
-                <span>جلسة تكرار ومناجاة</span>
+                <span>جلسة ترديد ومناجاة</span>
               </div>
               <button
+                type="button"
                 onClick={() => setRecitingDua(null)}
                 className="p-1 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 rounded-lg cursor-pointer"
               >
@@ -698,78 +667,88 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
             </div>
 
             <div>
-              <h3 className="font-amiri text-2xl font-bold text-stone-900 dark:text-stone-100 mb-2">
+              <h3 className="font-amiri text-2xl font-bold text-stone-900 dark:text-stone-100 mb-3">
                 {recitingDua.title}
               </h3>
-              <p className="font-amiri text-xl sm:text-2xl text-stone-800 dark:text-stone-200 leading-[2.3] p-6 rounded-2xl bg-white/80 dark:bg-stone-800/80 border border-amber-200/60 dark:border-stone-700 shadow-inner">
+              <p className="font-amiri text-xl sm:text-2xl text-stone-800 dark:text-stone-100 leading-[2.2] p-5 rounded-2xl bg-amber-50/55 dark:bg-black/25 border border-amber-500/20">
                 «{recitingDua.text}»
               </p>
             </div>
 
-            {/* Recite Tap Counter */}
             <div className="space-y-3">
               <button
                 type="button"
                 onClick={() => {
+                  playTasbeehBeadSound();
                   setReciteCounter((prev) => prev + 1);
                   personalDuaService.incrementReciteCount(recitingDua.id);
+                  loadDuas();
                   if (typeof window !== 'undefined' && 'vibrate' in navigator) {
-                    navigator.vibrate(25);
+                    try {
+                      navigator.vibrate(20);
+                    } catch {}
                   }
                 }}
-                className="w-28 h-28 mx-auto rounded-full bg-gradient-to-tr from-amber-700 via-amber-600 to-amber-500 text-white flex flex-col items-center justify-center cursor-pointer shadow-xl hover:scale-105 active:scale-95 transition-all ring-4 ring-amber-400/30"
+                className="w-28 h-28 mx-auto rounded-full dmda-gold-gradient text-white flex flex-col items-center justify-center cursor-pointer shadow-xl hover:scale-105 active:scale-95 transition-transform ring-4 ring-amber-400/25"
               >
-                <span className="text-[10px] font-sans opacity-85">اضغط للترديد</span>
-                <span className="font-mono text-3xl font-bold">{reciteCounter}</span>
-                <span className="text-[9px] opacity-80">مرة</span>
+                <span className="text-[10px] opacity-90">اضغط للترديد</span>
+                <span className="font-mono text-3xl font-bold tabular-nums">{reciteCounter}</span>
+                <span className="text-[10px] opacity-85">مرة</span>
               </button>
 
               <div className="text-xs text-stone-500 dark:text-stone-400">
-                كرر هذا الدعاء المبارك بيقين وحضور قلب. تم حفظ تكراراتك تلقائياً.
+                تُحفظ مرات ترديدك تلقائياً مع هذا الدعاء.
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-3 pt-2">
+            <div className="flex items-center justify-center gap-3 pt-1">
               <button
-                onClick={() => {
-                  handleDedicateThawab(recitingDua, { stopPropagation: () => {} } as any);
-                }}
-                className="px-5 py-2 rounded-xl bg-amber-800 text-white text-xs font-bold hover:bg-amber-900 cursor-pointer shadow-sm flex items-center gap-1.5"
+                type="button"
+                onClick={(e) => handleDedicateThawab(recitingDua, e)}
+                className="min-h-[40px] px-5 py-2 rounded-xl dmda-gold-gradient text-white text-xs font-bold cursor-pointer shadow-sm flex items-center gap-1.5"
               >
                 <Heart className="w-3.5 h-3.5 fill-current" />
                 <span>إهداء ثواب هذا الترديد</span>
               </button>
               <button
+                type="button"
                 onClick={() => setRecitingDua(null)}
-                className="px-4 py-2 rounded-xl bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-semibold cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-white/70 dark:bg-white/10 text-stone-700 dark:text-stone-200 text-xs font-semibold cursor-pointer"
               >
                 إغلاق
               </button>
             </div>
-
           </div>
         </div>
       )}
 
       {/* DELETE CONFIRMATION MODAL */}
       {deletingId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs">
-          <div className="w-full max-w-sm bg-white dark:bg-stone-900 rounded-3xl p-6 text-right space-y-4 shadow-2xl border border-stone-200 dark:border-stone-800">
+        <div
+          onClick={() => setDeletingId(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm liquid-glass-panel rounded-[28px] p-6 text-right space-y-4 shadow-2xl"
+          >
             <h3 className="font-amiri text-xl font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
               <Trash2 className="w-5 h-5 text-red-600" />
               <span>تأكيد حذف الدعاء</span>
             </h3>
-            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-              هل أنت متأكد من حذف هذا الدعاء من قائمة أدعيتك الشخصية؟ لن تتمكن من استرجاعه بعد الحذف.
+            <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+              هل أنت متأكد من حذف هذا الدعاء من قائمة أدعيتك الشخصية؟
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setDeletingId(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-white/10 cursor-pointer"
               >
                 إلغاء
               </button>
               <button
+                type="button"
                 onClick={handleConfirmDelete}
                 className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
               >
@@ -781,7 +760,6 @@ export const PersonalDuaPage: React.FC<PersonalDuaPageProps> = ({ onOpenDedicati
       )}
 
       <ArabesqueDivider />
-
     </div>
   );
 };

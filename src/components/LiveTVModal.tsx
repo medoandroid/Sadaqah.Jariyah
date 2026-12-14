@@ -8,10 +8,7 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Radio,
-  ExternalLink,
-  Sparkles,
-  Check
+  Radio
 } from 'lucide-react';
 import Hls from 'hls.js';
 import { mp3QuranService } from '../services/mp3QuranService';
@@ -32,36 +29,38 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
   const [selectedChannel, setSelectedChannel] = useState<MP3QLiveTV | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [showUnmuteHint, setShowUnmuteHint] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
 
-  // Load channels
   useEffect(() => {
     if (!isOpen) return;
 
     let isMounted = true;
     setIsLoading(true);
 
-    mp3QuranService.getLiveTV('ar').then((list) => {
-      if (!isMounted) return;
-      setChannels(list);
-      const initial = list.find((c) => c.id === initialChannelId) || list[0] || null;
-      setSelectedChannel(initial);
-      setIsLoading(false);
-    }).catch(() => {
-      if (!isMounted) return;
-      setIsLoading(false);
-    });
+    mp3QuranService
+      .getLiveTV('ar')
+      .then((list) => {
+        if (!isMounted) return;
+        setChannels(list);
+        const initial = list.find((c) => c.id === initialChannelId) || list[0] || null;
+        setSelectedChannel(initial);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        setIsLoading(false);
+      });
 
     return () => {
       isMounted = false;
     };
   }, [isOpen, initialChannelId]);
 
-  // Setup HLS Stream when channel changes
   useEffect(() => {
     if (!isOpen || !selectedChannel || !videoRef.current) return;
 
@@ -69,7 +68,6 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
     setErrorMsg(null);
     setIsLoading(true);
 
-    // Destroy existing HLS instance
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
@@ -77,11 +75,34 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
 
     const streamUrl = selectedChannel.url;
 
+    const tryAutoPlay = () => {
+      video
+        .play()
+        .then(() => {
+          setIsPlaying(true);
+          setShowUnmuteHint(false);
+        })
+        .catch((err) => {
+          if (err.name === 'NotAllowedError') {
+            video.muted = true;
+            setIsMuted(true);
+            setShowUnmuteHint(true);
+            video
+              .play()
+              .then(() => setIsPlaying(true))
+              .catch(() => setIsPlaying(false));
+          } else {
+            setIsPlaying(false);
+          }
+        });
+    };
+
     if (Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
-        backBufferLength: 60,
+        backBufferLength: 20,
+        liveSyncDurationCount: 2,
       });
       hlsRef.current = hls;
 
@@ -90,11 +111,7 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         setIsLoading(false);
-        video.play().then(() => {
-          setIsPlaying(true);
-        }).catch(() => {
-          setIsPlaying(false);
-        });
+        tryAutoPlay();
       });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -105,7 +122,7 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
               hls.startLoad();
               break;
             case Hls.ErrorTypes.MEDIA_ERROR:
-              setErrorMsg('خطأ في تشغيل الوسائط. جاري استرجاع البث...');
+              setErrorMsg('جاري استرجاع التدفق...');
               hls.recoverMediaError();
               break;
             default:
@@ -116,16 +133,15 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
         }
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      // Native Safari / iOS HLS
       video.src = streamUrl;
-      video.addEventListener('loadedmetadata', () => {
+      const onLoaded = () => {
         setIsLoading(false);
-        video.play().then(() => {
-          setIsPlaying(true);
-        }).catch(() => {
-          setIsPlaying(false);
-        });
-      });
+        tryAutoPlay();
+      };
+      video.addEventListener('loadedmetadata', onLoaded);
+      return () => {
+        video.removeEventListener('loadedmetadata', onLoaded);
+      };
     } else {
       setErrorMsg('المتصفح لا يدعم تشغيل هذا البث مباشرة.');
       setIsLoading(false);
@@ -156,12 +172,13 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
     const next = !isMuted;
     videoRef.current.muted = next;
     setIsMuted(next);
+    setShowUnmuteHint(false);
   };
 
   const handleFullscreen = () => {
     if (!videoRef.current) return;
     if (videoRef.current.requestFullscreen) {
-      videoRef.current.requestFullscreen();
+      videoRef.current.requestFullscreen().catch(() => {});
     }
   };
 
@@ -175,17 +192,18 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/85 backdrop-blur-md animate-in fade-in duration-200 select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#030D09]/82 backdrop-blur-md animate-in fade-in duration-200 select-none"
       onClick={onClose}
+      dir="rtl"
     >
       <div
-        className="w-full max-w-4xl bg-stone-900 border border-stone-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col text-right"
+        className="w-full max-w-4xl bg-[#071812]/95 backdrop-blur-2xl border border-[#E6BA56]/28 rounded-[28px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.75)] flex flex-col text-right"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header Bar */}
-        <div className="p-4 sm:p-5 border-b border-stone-800 flex items-center justify-between gap-3 bg-stone-925">
+        {/* Top Liquid Glass Header */}
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#05120D]/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-[#E6BA56]/15 border border-[#E6BA56]/30 text-[#E6BA56] flex items-center justify-center">
               <Tv className="w-5 h-5" />
             </div>
             <div>
@@ -193,28 +211,28 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
                 <h3 className="font-amiri text-xl sm:text-2xl font-bold text-white">
                   البث المباشر للحرمين الشريفين
                 </h3>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 text-red-400 text-xs font-bold">
                   <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                  <span>مباشر 24/7</span>
+                  <span>مباشر</span>
                 </span>
               </div>
               <p className="text-xs text-stone-400">
-                بث حي ومباشر عبر القنوات الرسمية من مكة المكرمة والمدينة المنورة
+                بث فضائي حي من المسجد الحرام والمسجد النبوي الشريف
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition cursor-pointer"
+            className="p-2 text-stone-400 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
             aria-label="إغلاق"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Channel Selector Strip */}
-        <div className="p-3 bg-stone-850 border-b border-stone-800 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        {/* Channel Switcher Strip */}
+        <div className="p-3 bg-[#06150F] border-b border-white/10 flex items-center gap-2 overflow-x-auto scrollbar-none">
           <span className="text-xs text-stone-400 font-medium shrink-0 ml-1">القناة:</span>
           {channels.map((c) => {
             const isSelected = selectedChannel?.id === c.id;
@@ -222,44 +240,52 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
               <button
                 key={c.id}
                 onClick={() => setSelectedChannel(c)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 active:scale-95 ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 dmda-tactile-btn ${
                   isSelected
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-stone-800 text-stone-300 hover:bg-stone-750 border border-stone-700'
+                    ? 'bg-[#E6BA56] text-stone-950 shadow-xs'
+                    : 'bg-white/[0.06] text-stone-300 hover:bg-white/12 border border-white/10'
                 }`}
               >
                 <Radio className="w-3.5 h-3.5" />
                 <span>{c.name}</span>
-                {isSelected && <span className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />}
               </button>
             );
           })}
         </div>
 
-        {/* Video Player Container */}
+        {/* Video Stage */}
         <div className="relative aspect-video bg-black w-full overflow-hidden flex items-center justify-center group">
           <video
             ref={videoRef}
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain cursor-pointer"
             playsInline
             muted={isMuted}
+            onClick={togglePlay}
           />
 
-          {/* Loading Indicator */}
+          {showUnmuteHint && isMuted && isPlaying && !isLoading && (
+            <button
+              onClick={toggleMute}
+              className="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-2xl liquid-glass-hud border-[#E6BA56]/50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4 text-[#E6BA56]" />
+              <span>اضغط لتشغيل الصوت</span>
+            </button>
+          )}
+
           {isLoading && (
-            <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 text-amber-300 z-10 backdrop-blur-2xs">
-              <div className="w-8 h-8 border-3 border-amber-400 border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 bg-[#04110C]/75 flex flex-col items-center justify-center gap-2 text-[#FCE7A8] z-10 backdrop-blur-xs">
+              <div className="w-8 h-8 border-2 border-[#E6BA56] border-t-transparent rounded-full animate-spin" />
               <span className="text-xs font-medium">جاري ضبط البث المباشر...</span>
             </div>
           )}
 
-          {/* Error Banner */}
           {errorMsg && (
-            <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-4 z-20">
-              <p className="text-amber-200 text-sm max-w-md">{errorMsg}</p>
+            <div className="absolute inset-0 bg-[#04110C]/90 flex flex-col items-center justify-center gap-3 text-center p-4 z-20">
+              <p className="text-[#FCE7A8] text-sm max-w-md">{errorMsg}</p>
               <button
                 onClick={handleRetry}
-                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                className="px-4 py-2 rounded-xl dmda-gold-gradient text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>إعادة المحاولة</span>
@@ -267,35 +293,35 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
             </div>
           )}
 
-          {/* Bottom Video Controls Overlay */}
-          <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex items-center justify-between gap-3 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={togglePlay}
-                className="p-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md transition cursor-pointer"
-                title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-              >
-                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              </button>
+          {/* Liquid Glass Bottom HUD */}
+          <div className="absolute inset-x-3 bottom-3 z-20 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
+            <div className="liquid-glass-hud rounded-2xl px-3 py-2 flex items-center justify-between gap-3 text-white">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={togglePlay}
+                  className="p-2 rounded-xl bg-white/15 hover:bg-[#E6BA56] hover:text-stone-950 transition cursor-pointer"
+                  title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+                >
+                  {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                </button>
 
-              <button
-                onClick={toggleMute}
-                className="p-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md transition cursor-pointer"
-                title={isMuted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
-              >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
+                <button
+                  onClick={toggleMute}
+                  className="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer"
+                  title={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+                >
+                  {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-[#FCE7A8]" />}
+                </button>
 
-              <span className="text-xs font-semibold px-2 text-stone-200">
-                {selectedChannel?.name}
-              </span>
-            </div>
+                <span className="text-xs font-semibold px-2 text-stone-200 truncate">
+                  {selectedChannel?.name}
+                </span>
+              </div>
 
-            <div className="flex items-center gap-2">
               <button
                 onClick={handleFullscreen}
-                className="p-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md transition cursor-pointer"
-                title="شاشة كاملة"
+                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer"
+                title="ملء الشاشة"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -303,12 +329,10 @@ export const LiveTVModal: React.FC<LiveTVModalProps> = ({
           </div>
         </div>
 
-        {/* Footer Info */}
-        <div className="p-3 sm:p-4 bg-stone-925 border-t border-stone-800 flex items-center justify-between text-xs text-stone-400">
-          <span>نقل مباشر عالي الدقة بدون انقطاع</span>
-          <span className="text-stone-500">منصة صدقة جارية</span>
+        <div className="px-4 py-3 bg-[#05120D] border-t border-white/10 flex items-center justify-between text-xs text-stone-400">
+          <span>نقل فضائي مباشر عالي الوضوح</span>
+          <span className="text-[#E6BA56]/80 font-amiri font-bold">صدقة جارية · عائلة الشهاوي</span>
         </div>
-
       </div>
     </div>
   );

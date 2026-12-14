@@ -12,7 +12,9 @@ import {
   ChevronDown,
   ChevronUp,
   Gift,
-  Check
+  Check,
+  Minus,
+  Plus
 } from 'lucide-react';
 import { NAWAWI_HADITHS, HadithItem } from '../data/hadithData';
 import { storageService } from '../services/storageService';
@@ -32,6 +34,9 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [hadithFontSize, setHadithFontSize] = useState<number>(() =>
+    storageService.getNumber('hadith_font_size', 22)
+  );
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -118,28 +123,25 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
       )}
 
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-800 via-stone-900 to-amber-950 text-white p-6 sm:p-8 shadow-xl border border-amber-700/30">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-radial from-amber-400/20 to-transparent rounded-full blur-2xl pointer-events-none translate-x-1/3 -translate-y-1/3" />
-        
+      <div className="relative overflow-hidden rounded-3xl dmda-glass-emerald text-white p-6 sm:p-8">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 text-right">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-semibold">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>جوامع الكلم والسنة المطهرة</span>
+            <div className="text-amber-300 text-xs font-semibold tracking-wide">
+              جوامع الكلم والسنة المطهرة
             </div>
             <h1 className="font-amiri text-2xl sm:text-3xl lg:text-4xl font-bold tracking-wide">
               الأربعون النووية مع الشرح والفوائد
             </h1>
-            <p className="text-amber-100/80 text-sm max-w-xl font-sans leading-relaxed">
+            <p className="text-stone-200/85 text-sm max-w-xl font-sans leading-relaxed">
               الأحاديث الجامعة التي عليها مدار الإسلام، مضبوطة بالشكل مع الشرح المستفيض والفوائد الإيمانية والعملية.
             </p>
           </div>
 
-          {/* Quick Progress Badge */}
+          {/* Quick Progress Counter */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 min-w-[90px]">
+            <div className="flex flex-col items-center justify-center px-5 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 min-w-[96px]">
               <span className="text-xs text-amber-300 font-semibold">المقروء</span>
-              <span className="text-2xl font-bold font-mono mt-0.5">
+              <span className="text-2xl font-bold font-mono tabular-nums mt-0.5">
                 {completedCount}/{NAWAWI_HADITHS.length}
               </span>
             </div>
@@ -147,36 +149,71 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
         </div>
       </div>
 
-      {/* Search Input */}
-      <div className="relative">
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحث في الأحاديث الشريفة، الرواة، أو المعاني..."
-          className="w-full pl-4 pr-11 py-3.5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/30 text-sm text-right transition-all shadow-xs"
-        />
-        <Search className="w-5 h-5 text-stone-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-      </div>
+      {/* Search, Categories & Font Size Controls */}
+      <div className="p-4 rounded-3xl liquid-glass-panel space-y-3.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="ابحث في الأحاديث الشريفة، الرواة، أو المعاني..."
+              className="w-full pl-4 pr-10 py-2.5 rounded-2xl bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-hidden focus:border-amber-600 text-xs sm:text-sm text-right"
+            />
+            <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
 
-      {/* Categories Filter */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-sm">
-        {categories.map((cat) => {
-          const isSelected = selectedCategory === cat;
-          return (
+          {/* Font Size Control */}
+          <div className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-2xl liquid-glass-track self-end sm:self-auto">
+            <span className="text-[11px] text-stone-500 dark:text-stone-400 pl-1">الخط:</span>
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-4 py-2 rounded-2xl font-medium shrink-0 transition-all cursor-pointer border ${
-                isSelected
-                  ? 'bg-amber-700 text-white border-amber-600 shadow-sm'
-                  : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-amber-50 dark:hover:bg-stone-800'
-              }`}
+              type="button"
+              onClick={() => {
+                const next = Math.max(16, hadithFontSize - 2);
+                setHadithFontSize(next);
+                storageService.setNumber('hadith_font_size', next);
+              }}
+              className="p-1.5 rounded-lg hover:bg-white/70 dark:hover:bg-white/10 text-stone-700 dark:text-stone-200 cursor-pointer"
+              title="تصغير الخط"
             >
-              {cat === 'all' ? 'جميع الأحاديث' : cat}
+              <Minus className="w-3.5 h-3.5" />
             </button>
-          );
-        })}
+            <span className="text-xs font-mono font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums px-1">
+              {hadithFontSize}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const next = Math.min(34, hadithFontSize + 2);
+                setHadithFontSize(next);
+                storageService.setNumber('hadith_font_size', next);
+              }}
+              className="p-1.5 rounded-lg hover:bg-white/70 dark:hover:bg-white/10 text-stone-700 dark:text-stone-200 cursor-pointer"
+              title="تكبير الخط"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none text-xs">
+          {categories.map((cat) => {
+            const isSelected = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-1.5 rounded-xl font-semibold shrink-0 transition-all cursor-pointer whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-emerald-800 dark:bg-amber-600 text-white dark:text-stone-950 shadow-xs'
+                    : 'bg-stone-100/80 dark:bg-white/6 text-stone-700 dark:text-stone-300 hover:bg-stone-200/80 dark:hover:bg-white/12'
+                }`}
+              >
+                {cat === 'all' ? 'جميع الأحاديث' : cat}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Hadiths List */}
@@ -189,21 +226,20 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
           return (
             <div
               key={item.id}
-              className={`bg-white dark:bg-stone-900 rounded-3xl p-6 sm:p-7 border transition-all text-right space-y-4 shadow-sm hover:shadow-md ${
+              className={`rounded-3xl p-6 sm:p-7 transition-all text-right space-y-4 ${
                 isRead
-                  ? 'border-amber-600/30 bg-amber-50/10 dark:bg-amber-950/10'
-                  : 'border-stone-200 dark:border-stone-800'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-400/45 dark:border-emerald-700/50'
+                  : 'dmda-glass-card'
               }`}
             >
               {/* Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-stone-100 dark:border-stone-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-xl bg-amber-600/15 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold flex items-center justify-center">
-                    {item.id}
+              <div className="flex items-center justify-between gap-3 border-b border-stone-200/60 dark:border-white/10 pb-3">
+                <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+                  <span className="font-mono font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums">
+                    الحديث {item.id}
                   </span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                    {item.category}
-                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{item.category}</span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -213,7 +249,7 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
                     className={`p-2 rounded-xl transition-all cursor-pointer ${
                       isSpeaking
                         ? 'bg-amber-600 text-white'
-                        : 'text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                        : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-white/10'
                     }`}
                   >
                     {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
@@ -222,7 +258,7 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
                   <button
                     onClick={() => handleCopyHadith(item)}
                     title="نسخ الحديث"
-                    className="p-2 rounded-xl text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all cursor-pointer"
+                    className="p-2 rounded-xl text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-white/10 transition-all cursor-pointer"
                   >
                     {copiedId === item.id ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                   </button>
@@ -232,8 +268,8 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
                     title={isRead ? 'إلغاء التحديد كمقروء' : 'تحديد كمقروء'}
                     className={`p-2 rounded-xl transition-all cursor-pointer ${
                       isRead
-                        ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40'
-                        : 'text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
+                        ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/15'
+                        : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-white/10'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -246,17 +282,20 @@ export const HadithPage: React.FC<HadithPageProps> = ({ onOpenDedication }) => {
                 <h3 className="font-amiri text-xl font-bold text-stone-900 dark:text-stone-100">
                   {item.title}
                 </h3>
-                <p className="text-xs text-amber-800 dark:text-amber-400 font-medium">
+                <p className="text-xs text-amber-800 dark:text-[#E6BA56] font-medium">
                   عن: {item.narrator}
                 </p>
               </div>
 
               {/* Arabic Hadith Text */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-[#FCFAF6] dark:bg-[#16181F] border border-amber-900/10 dark:border-amber-500/10">
-                <p className="font-amiri text-lg sm:text-2xl text-stone-900 dark:text-stone-100 leading-loose sm:leading-loose text-justify">
+              <div className="p-4 sm:p-5 rounded-2xl bg-stone-50/85 dark:bg-black/25 border border-stone-200/70 dark:border-white/10">
+                <p
+                  className="font-amiri text-stone-900 dark:text-stone-100 leading-[2.2] text-justify"
+                  style={{ fontSize: `${hadithFontSize}px` }}
+                >
                   {item.arabicText}
                 </p>
-                <div className="text-xs text-stone-400 dark:text-stone-500 font-mono pt-3 border-t border-amber-900/5 dark:border-amber-500/5 mt-3">
+                <div className="text-xs text-stone-500 dark:text-stone-400 font-mono pt-3 border-t border-stone-200/60 dark:border-white/10 mt-3">
                   تخريج الحديث: {item.source}
                 </div>
               </div>

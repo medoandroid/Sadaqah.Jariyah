@@ -31,6 +31,7 @@ import {
 } from '../utils/prayerTimes';
 import { prayerTimesService, PrayerSettings } from '../services/prayerTimesService';
 import { CustomSelect } from '../components/CustomSelect';
+import { QiblaCompassCard } from '../components/QiblaCompassCard';
 
 export const PrayerTimesPage: React.FC = () => {
   const [prayerTimes, setPrayerTimes] = useState<PrayerTimesResult>(() => prayerTimesService.getPrayerTimes());
@@ -218,22 +219,22 @@ export const PrayerTimesPage: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 text-right animate-in fade-in duration-200 select-none" dir="rtl">
       
-      {/* Hero Header with Liquid Glass Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c2419] via-[#093522] to-[#121c16] text-white p-6 sm:p-8 shadow-2xl border border-emerald-500/25">
+      {/* Hero Header with Royal Emerald Liquid Glass Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#061C14] via-[#0A2E22] to-[#05140E] text-white p-6 sm:p-8 shadow-2xl border border-amber-500/25">
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-inner">
+              <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-[#E6BA56] shadow-inner">
                 <Clock className="w-5 h-5" />
               </span>
-              <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold inline-flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 text-xs font-bold inline-flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 <span>{prayerTimes.sourceLabel}</span>
               </span>
-              <span className="px-3 py-1 rounded-full bg-black/40 text-stone-300 border border-white/10 text-xs font-medium">
+              <span className="px-3 py-1 rounded-full bg-black/35 text-stone-200 border border-white/10 text-xs font-medium">
                 توقيت محلي دقيق · ١٢ ساعة
               </span>
             </div>
@@ -271,7 +272,7 @@ export const PrayerTimesPage: React.FC = () => {
       </div>
 
       {/* Unified Location & Calculation Settings Bar */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-md space-y-4">
+      <div className="p-4 sm:p-6 rounded-3xl bg-white dark:bg-[#0B1E17] border border-amber-600/20 dark:border-amber-500/25 shadow-md space-y-4">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
           
           {/* City Selection */}
@@ -488,33 +489,41 @@ export const PrayerTimesPage: React.FC = () => {
 
       {/* Secondary Islamic Timings Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1E17] border border-stone-200 dark:border-emerald-900/60 shadow-xs flex items-center justify-between">
           <div>
-            <div className="text-xs font-bold text-stone-700 dark:text-stone-300">وقت الإمساك</div>
-            <div className="text-[11px] text-stone-500">قبل الفجر بـ ١٠ دقائق لصيام التطوع والفرض</div>
+            <div className="text-xs font-bold text-stone-700 dark:text-stone-200">وقت الإمساك</div>
+            <div className="text-[11px] text-stone-500 dark:text-stone-400">قبل الفجر بـ ١٠ دقائق لصيام التطوع والفرض</div>
           </div>
-          <span className="font-mono text-base font-bold text-amber-800 dark:text-amber-400">{prayerTimes.imsak}</span>
+          <span className="font-mono text-base font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums">{prayerTimes.imsak}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1E17] border border-stone-200 dark:border-emerald-900/60 shadow-xs flex items-center justify-between">
           <div>
-            <div className="text-xs font-bold text-stone-700 dark:text-stone-300">منتصف الليل الشرعي</div>
-            <div className="text-[11px] text-stone-500">نهاية وقت العشاء الاختياري وبدء جوف الليل</div>
+            <div className="text-xs font-bold text-stone-700 dark:text-stone-200">منتصف الليل الشرعي</div>
+            <div className="text-[11px] text-stone-500 dark:text-stone-400">نهاية وقت العشاء الاختياري وبدء جوف الليل</div>
           </div>
-          <span className="font-mono text-base font-bold text-amber-800 dark:text-amber-400">{prayerTimes.midnight}</span>
+          <span className="font-mono text-base font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums">{prayerTimes.midnight}</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#0B1E17] border border-stone-200 dark:border-emerald-900/60 shadow-xs flex items-center justify-between">
           <div>
-            <div className="text-xs font-bold text-stone-700 dark:text-stone-300">الثلث الأخير من الليل</div>
-            <div className="text-[11px] text-stone-500">وقت التنزل الإلهي وقيام الليل وإجابة الدعاء</div>
+            <div className="text-xs font-bold text-stone-700 dark:text-stone-200">الثلث الأخير من الليل</div>
+            <div className="text-[11px] text-stone-500 dark:text-stone-400">وقت التنزل الإلهي وقيام الليل وإجابة الدعاء</div>
           </div>
-          <span className="font-mono text-base font-bold text-amber-800 dark:text-amber-400">{prayerTimes.lastThird}</span>
+          <span className="font-mono text-base font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums">{prayerTimes.lastThird}</span>
         </div>
       </div>
 
+      {/* Interactive Architectural Qibla Compass & Distance to Makkah */}
+      <QiblaCompassCard
+        qiblaDegrees={prayerTimes.qiblaDegrees}
+        lat={activeLocation.latitude}
+        lng={activeLocation.longitude}
+        locationName={`${activeLocation.name} (${activeLocation.country})`}
+      />
+
       {/* Adhan Audio & Notifications Management Console */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-md space-y-5">
+      <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#0B1E17] border border-amber-600/20 dark:border-amber-500/25 shadow-md space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-stone-200 dark:border-stone-800">
           <div className="flex items-center gap-2">
             <span className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-600 dark:text-amber-400">

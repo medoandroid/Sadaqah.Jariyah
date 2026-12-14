@@ -9,13 +9,20 @@ import {
   ShieldCheck,
   RotateCcw,
   Check,
-  Plus
+  Plus,
+  Search
 } from 'lucide-react';
 import { KhatmahJuz } from '../types';
 import { getKhatmahData, reserveJuz, completeJuz } from '../services/khatmahService';
 import { HONORED_PERSONS } from '../data/persons';
 import { userProfileService } from '../services/userProfileService';
 import { CustomSelect } from '../components/CustomSelect';
+
+const JUZ_START_SURAH: number[] = [
+  1, 2, 2, 3, 4, 4, 5, 6, 7, 8,
+  9, 11, 12, 15, 17, 18, 21, 23, 25, 27,
+  29, 33, 36, 39, 41, 46, 51, 58, 67, 78,
+];
 
 interface KhatmahPageProps {
   onOpenSurah: (surahNumber: number) => void;
@@ -97,9 +104,8 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
 
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/80 dark:bg-stone-800 border border-amber-300 dark:border-amber-700/50 text-amber-900 dark:text-amber-300 text-xs font-semibold">
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>الختمة القرآنية التشاركية</span>
+        <div className="text-xs font-semibold text-amber-800 dark:text-[#E6BA56] tracking-wide">
+          الختمة القرآنية التشاركية
         </div>
         <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100">
           ختمة القرآن الكريم المهداة
@@ -110,38 +116,30 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
       </div>
 
       {/* Khatmah Progress Card */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-900 via-stone-900 to-stone-950 text-white shadow-xl space-y-5">
+      <div className="p-6 sm:p-8 rounded-3xl dmda-glass-emerald text-white space-y-5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-amber-300 text-xs font-semibold mb-1">
-              <Sparkles className="w-4 h-4" />
-              <span>الختمة الحالية الجارية</span>
+            <div className="text-amber-300 text-xs font-semibold mb-1">
+              الختمة الحالية الجارية
             </div>
-            <h3 className="font-amiri text-2xl sm:text-3xl font-bold text-amber-100">
+            <h3 className="font-amiri text-2xl sm:text-3xl font-bold text-amber-100 tabular-nums">
               أُنجز {completedCount} من أصل 30 جزءاً ({progressPercent}%)
             </h3>
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
-            <span className="flex items-center gap-1.5 text-emerald-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>مكتمل ({completedCount})</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-amber-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-              <span>قيد القراءة ({reservedCount})</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-stone-300">
-              <span className="w-2.5 h-2.5 rounded-full bg-stone-500" />
-              <span>متاح ({30 - completedCount - reservedCount})</span>
-            </span>
+          <div className="flex items-center gap-3 text-xs tabular-nums text-stone-200">
+            <span className="text-emerald-300 font-semibold">مكتمل: {completedCount}</span>
+            <span aria-hidden="true" className="text-white/25">·</span>
+            <span className="text-amber-300 font-semibold">قيد القراءة: {reservedCount}</span>
+            <span aria-hidden="true" className="text-white/25">·</span>
+            <span className="text-stone-300">متاح: {30 - completedCount - reservedCount}</span>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-stone-800/80 h-3 rounded-full overflow-hidden p-0.5 border border-stone-700">
+        <div className="w-full bg-black/35 h-3 rounded-full overflow-hidden p-0.5 border border-white/15">
           <div
-            className="h-full bg-gradient-to-r from-emerald-600 to-amber-400 rounded-full transition-all duration-500"
+            className="h-full bg-gradient-to-l from-emerald-500 via-[#E6BA56] to-amber-500 rounded-full transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -158,8 +156,8 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
 
       {/* 30 Juz Grid & Filters */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl liquid-glass-panel">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl liquid-glass-track">
             {[
               { id: 'all', label: `الكل (30)` },
               { id: 'available', label: `متاح (${30 - completedCount - reservedCount})` },
@@ -169,10 +167,10 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
               <button
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id as any)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer tabular-nums whitespace-nowrap ${
                   statusFilter === tab.id
-                    ? 'bg-amber-800 text-white shadow-xs'
-                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
+                    ? 'apple-glass-pill-active text-amber-900 dark:text-[#E6BA56] font-bold'
+                    : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -180,8 +178,20 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
             ))}
           </div>
 
-          <div className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-            عرض {filteredJuzList.length} جزءاً
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={juzSearch}
+                onChange={(e) => setJuzSearch(e.target.value)}
+                placeholder="ابحث برقم الجزء أو السورة..."
+                className="w-full pr-8 pl-3 py-1.5 text-xs rounded-xl bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 text-stone-900 dark:text-stone-100 focus:outline-hidden focus:border-amber-600"
+              />
+            </div>
+            <div className="text-xs text-stone-500 dark:text-stone-400 font-medium tabular-nums whitespace-nowrap">
+              {filteredJuzList.length} جزء
+            </div>
           </div>
         </div>
 
@@ -190,33 +200,34 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
             const isCompleted = juz.status === 'completed';
             const isReserved = juz.status === 'reserved';
             const isAvailable = juz.status === 'available';
+            const startSurahNum = JUZ_START_SURAH[juz.juzNumber - 1] || 1;
 
             return (
               <div
                 key={juz.juzNumber}
-                className={`p-4 rounded-2xl border transition-all flex flex-col justify-between text-right relative ${
+                className={`p-4 rounded-2xl transition-all flex flex-col justify-between text-right relative ${
                   isCompleted
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300/80 dark:border-emerald-800/60 shadow-2xs'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-400/50 dark:border-emerald-700/60'
                     : isReserved
-                    ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-300/80 dark:border-amber-800/60 shadow-2xs'
-                    : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-stone-700 shadow-xs hover:shadow-md'
+                    ? 'bg-amber-50/80 dark:bg-amber-950/30 border border-amber-400/50 dark:border-amber-700/60'
+                    : 'dmda-glass-card'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 flex items-center justify-center font-mono text-xs font-bold text-stone-700 dark:text-stone-300">
+                    <span className="w-7 h-7 rounded-lg bg-amber-500/12 dark:bg-amber-500/15 border border-amber-500/20 flex items-center justify-center font-mono text-xs font-bold text-amber-900 dark:text-[#E6BA56] tabular-nums">
                       {juz.juzNumber}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`text-[11px] font-semibold ${
                         isCompleted
-                          ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : isReserved
-                          ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-300'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold'
+                          ? 'text-amber-800 dark:text-[#E6BA56]'
+                          : 'text-stone-500 dark:text-stone-400'
                       }`}
                     >
-                      {isCompleted ? 'تمت القراءة' : isReserved ? 'قيد القراءة' : 'متاح للحجز'}
+                      {isCompleted ? 'مكتمل' : isReserved ? 'قيد القراءة' : 'متاح'}
                     </span>
                   </div>
 
@@ -228,25 +239,34 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
                   </p>
 
                   {isReserved && juz.readerName && (
-                    <div className="text-[11px] text-amber-800 dark:text-amber-400 font-medium mb-3 flex items-center gap-1">
-                      <User className="w-3 h-3" />
-                      <span>القائم بالقراءة: {juz.readerName}</span>
+                    <div className="text-[11px] text-amber-800 dark:text-amber-300 font-medium mb-3 flex items-center gap-1">
+                      <User className="w-3 h-3 shrink-0" />
+                      <span className="truncate">القارئ: {juz.readerName}</span>
                     </div>
                   )}
 
                   {isCompleted && juz.readerName && (
-                    <div className="text-[11px] text-emerald-800 dark:text-emerald-400 font-medium mb-3 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>قراءة: {juz.readerName}</span>
+                    <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-medium mb-3 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <span className="truncate">قراءة: {juz.readerName}</span>
                     </div>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-stone-100/80 dark:border-stone-800">
+                <div className="pt-2.5 border-t border-stone-200/60 dark:border-white/10 space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenSurah(startSurahNum)}
+                    className="w-full py-1.5 px-2.5 rounded-xl border border-stone-200/80 dark:border-white/12 bg-white/70 dark:bg-white/6 hover:border-amber-400 text-stone-700 dark:text-stone-200 text-[11px] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <BookOpen className="w-3 h-3 text-amber-700 dark:text-[#E6BA56]" />
+                    <span>افتح للقراءة</span>
+                  </button>
+
                   {isAvailable && (
                     <button
                       onClick={() => handleOpenReserve(juz)}
-                      className="w-full py-2 px-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
+                      className="w-full py-2 px-3 rounded-xl dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>احجز هذا الجزء</span>
@@ -264,9 +284,9 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
                   )}
 
                   {isCompleted && (
-                    <div className="text-center text-xs font-bold text-emerald-700 dark:text-emerald-400 py-1 flex items-center justify-center gap-1">
+                    <div className="text-center text-xs font-bold text-emerald-700 dark:text-emerald-300 py-1 flex items-center justify-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>أُهدي ثوابه بحمد الله</span>
+                      <span>أُهدي ثوابه</span>
                     </div>
                   )}
                 </div>
@@ -278,8 +298,8 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
 
       {/* Reservation Modal */}
       {selectedJuz && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 rounded-3xl shadow-2xl p-6 text-right space-y-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/70 backdrop-blur-sm">
+          <div className="w-full max-w-md liquid-glass-panel rounded-3xl p-6 text-right space-y-4 animate-fade-scale">
             <h3 className="font-amiri text-2xl font-bold text-stone-900 dark:text-stone-100">
               حجز {selectedJuz.name} للقراءة
             </h3>

@@ -1,6 +1,7 @@
 import { DedicationRecord } from '../types';
 import { HONORED_PERSONS } from '../data/persons';
 import { sanitizeBoundedText } from '../utils/security';
+import { metricsService } from './metricsService';
 
 export interface DedicationStats {
   totalPrayers: number;
@@ -16,23 +17,48 @@ const ZERO_STATS: DedicationStats = {
   totalKhatmahs: 0,
 };
 
+type DedicationListener = () => void;
+const dedicationListeners = new Set<DedicationListener>();
+
+export function subscribeDedications(listener: DedicationListener): () => void {
+  dedicationListeners.add(listener);
+  return () => {
+    dedicationListeners.delete(listener);
+  };
+}
+
+function notifyDedicationListeners() {
+  dedicationListeners.forEach((fn) => {
+    try {
+      fn();
+    } catch {
+      // Ignore subscriber errors
+    }
+  });
+}
+
 export function getDedicationStats(): DedicationStats {
-  if (typeof window === 'undefined') return ZERO_STATS;
+  if (typeof window === 'undefined') return { ...ZERO_STATS };
   try {
     const saved = localStorage.getItem('sadaqah_dedication_stats_v2');
     if (saved) {
       const parsed = JSON.parse(saved);
-      // Ensure no legacy fake numbers leak through
       if (parsed && typeof parsed.totalPrayers === 'number') {
-        return parsed;
+        return {
+          totalPrayers: Number(parsed.totalPrayers) || 0,
+          totalSurahsRecited: Number(parsed.totalSurahsRecited) || 0,
+          totalTasbeehs: Number(parsed.totalTasbeehs) || 0,
+          totalKhatmahs: Number(parsed.totalKhatmahs) || 0,
+        };
       }
     }
 
-    // Clean up old legacy keys that had mock numbers
     localStorage.removeItem('sadaqah_dedication_stats');
-  } catch (e) {}
+  } catch {
+    // Ignore storage read error
+  }
 
-  return ZERO_STATS;
+  return { ...ZERO_STATS };
 }
 
 export function recordDedication(
@@ -49,7 +75,7 @@ export function recordDedication(
   } else if (targetPersonId === 'all') {
     targetPerson = 'عمامي الأربعة رحمهم الله جميعاً';
   } else {
-    const found = HONORED_PERSONS.find(p => p.id === targetPersonId);
+    const found = HONORED_PERSONS.find((p) => p.id === targetPersonId);
     if (found) {
       targetPerson = `عمي ${found.name}`;
     } else {
@@ -57,35 +83,50 @@ export function recordDedication(
     }
   }
 
+  const safeCount = Math.max(1, Math.min(Math.floor(count) || 1, 10000));
+
   const record: DedicationRecord = {
-    id: `ded-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+    id: `ded-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     type,
     title: sanitizeBoundedText(title, 200),
     targetPersonId,
     targetPersonName: targetPerson,
-    count: Math.max(1, Math.min(count, 10000)),
+    count: safeCount,
     timestamp: Date.now(),
     donorName: sanitizeBoundedText(donorName, 80) || 'فاعل خير',
   };
 
   try {
-    // Save to list of recent real dedications
     const listRaw = localStorage.getItem('sadaqah_recent_dedications_v4');
     const list: DedicationRecord[] = listRaw ? JSON.parse(listRaw) : [];
     list.unshift(record);
     localStorage.setItem('sadaqah_recent_dedications_v4', JSON.stringify(list.slice(0, 50)));
 
-    // Increment real stats
     const stats = getDedicationStats();
-    if (type === 'dua') stats.totalPrayers += count;
-    if (type === 'surah') stats.totalSurahsRecited += count;
-    if (type === 'tasbeeh') stats.totalTasbeehs += count;
-    if (type === 'khatmah') stats.totalKhatmahs += count;
+    if (type === 'dua') stats.totalPrayers += safeCount;
+    if (type === 'surah') stats.totalSurahsRecited += safeCount;
+    if (type === 'tasbeeh') stats.totalTasbeehs += safeCount;
+    if (type === 'khatmah') stats.totalKhatmahs += safeCount;
     localStorage.setItem('sadaqah_dedication_stats_v2', JSON.stringify(stats));
   } catch (e) {
     console.error('Error saving dedication', e);
   }
 
+  // Persist interaction live to the hidden project metrics file (.sadaqah-metrics.json)
+  if (type === 'dua') {
+    metricsService.trackEvent('dua', safeCount, record.title);
+  } else if (type === 'surah') {
+    metricsService.trackEvent('surah', safeCount, record.title);
+    metricsService.trackEvent('dedication', 1);
+  } else if (type === 'tasbeeh') {
+    metricsService.trackTasbeeh(safeCount, record.title);
+    metricsService.trackEvent('dedication', 1);
+  } else if (type === 'khatmah') {
+    metricsService.trackEvent('khatmah', safeCount, record.title);
+    metricsService.trackEvent('dedication', 1);
+  }
+
+  notifyDedicationListeners();
   return record;
 }
 
@@ -99,7 +140,9 @@ export function getRecentDedications(): DedicationRecord[] {
         return parsed;
       }
     }
-  } catch (e) {}
+  } catch {
+    // Ignore parse error
+  }
 
   return [];
 }

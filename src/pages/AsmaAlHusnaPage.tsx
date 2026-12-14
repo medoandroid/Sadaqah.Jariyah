@@ -119,9 +119,8 @@ export const AsmaAlHusnaPage: React.FC = () => {
 
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/80 dark:bg-stone-800 border border-amber-300 dark:border-amber-700/50 text-amber-900 dark:text-amber-300 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400" />
-          <span>وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا</span>
+        <div className="text-xs font-semibold text-amber-800 dark:text-[#E6BA56] tracking-wide">
+          ﴿وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ فَادْعُوهُ بِهَا﴾
         </div>
         <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100">
           أسماء الله الحسنى ومعانيها
@@ -131,11 +130,54 @@ export const AsmaAlHusnaPage: React.FC = () => {
         </p>
       </div>
 
+      {/* Daily Contemplation Spotlight */}
+      {!loading && asmaList.length > 0 && (() => {
+        const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24)) % asmaList.length;
+        const dailyName = asmaList[dayIndex];
+        return (
+          <div className="p-5 sm:p-6 rounded-3xl dmda-glass-emerald text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1.5 text-right">
+              <div className="text-[11px] font-semibold text-amber-300">
+                اسم الله للتدبر اليوم · #{dailyName.number} · {dailyName.category}
+              </div>
+              <div className="flex items-baseline gap-3">
+                <h2 className="font-amiri text-3xl sm:text-4xl font-bold text-amber-100">
+                  {dailyName.name}
+                </h2>
+                <span className="text-xs font-mono text-emerald-200/75">
+                  {dailyName.transliteration}
+                </span>
+              </div>
+              <p className="font-amiri text-sm sm:text-base text-stone-200/90 max-w-2xl leading-relaxed">
+                {dailyName.meaning}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleSpeakName(dailyName)}
+                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-200 transition-colors cursor-pointer"
+                title={`استماع لنطق اسم الله ${dailyName.name}`}
+              >
+                <Volume2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedName(dailyName)}
+                className="px-4 py-2.5 rounded-xl dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold cursor-pointer transition-all shadow-sm"
+              >
+                تدبّر المعنى والشرح
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl liquid-glass-panel">
         
         {/* Category Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl liquid-glass-track">
           {[
             { id: 'all', label: 'جميع الأسماء (99)' },
             { id: 'saved', label: `المحفوظة (${savedNames.length})` },
@@ -146,10 +188,10 @@ export const AsmaAlHusnaPage: React.FC = () => {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 tabular-nums whitespace-nowrap ${
                 selectedCategory === cat.id
-                  ? 'bg-amber-800 text-white font-semibold shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-750'
+                  ? 'apple-glass-pill-active text-amber-900 dark:text-[#E6BA56] font-bold'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
               {cat.id === 'saved' && (
@@ -169,7 +211,7 @@ export const AsmaAlHusnaPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث بالاسم أو المعنى..."
-              className="w-full pr-9 pl-3 py-1.5 text-xs bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 rounded-xl focus:outline-hidden focus:border-amber-700"
+              className="w-full pr-9 pl-3 py-2 text-xs bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 rounded-xl focus:outline-hidden focus:border-amber-600"
             />
             {searchQuery && (
               <button
@@ -222,30 +264,30 @@ export const AsmaAlHusnaPage: React.FC = () => {
             return (
               <div
                 key={item.number}
-                className="p-5 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 hover:border-amber-500/60 dark:hover:border-stone-700 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group relative overflow-hidden text-right"
+                className="p-5 rounded-2xl dmda-glass-card flex flex-col justify-between group relative overflow-hidden text-right"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-mono text-xs font-bold flex items-center justify-center group-hover:bg-amber-100 dark:group-hover:bg-stone-750 group-hover:text-amber-900 dark:group-hover:text-amber-300 transition-colors">
-                      {item.number}
+                  <div className="flex items-center justify-between mb-3 text-xs">
+                    <span className="font-mono font-bold text-amber-800 dark:text-[#E6BA56] tabular-nums">
+                      {String(item.number).padStart(2, '0')}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                      className={`text-[11px] font-semibold ${
                         item.category === 'جمال'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-800/40'
+                          ? 'text-emerald-700 dark:text-emerald-300'
                           : item.category === 'جلال'
-                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border border-amber-200/50 dark:border-amber-800/40'
-                          : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                          ? 'text-amber-800 dark:text-[#E6BA56]'
+                          : 'text-stone-500 dark:text-stone-400'
                       }`}
                     >
                       {item.category}
                     </span>
                   </div>
 
-                  <h3 className="font-amiri text-3xl font-bold text-stone-900 dark:text-stone-100 mb-1 group-hover:text-amber-900 dark:group-hover:text-amber-300 transition-colors">
+                  <h3 className="font-amiri text-3xl font-bold text-stone-900 dark:text-stone-100 mb-1 group-hover:text-amber-900 dark:group-hover:text-[#E6BA56] transition-colors">
                     {item.name}
                   </h3>
-                  <div className="text-[11px] font-mono text-stone-600 dark:text-stone-400 mb-2 font-medium">
+                  <div className="text-[11px] font-mono text-stone-500 dark:text-stone-400 mb-2 font-medium">
                     {item.transliteration}
                   </div>
 

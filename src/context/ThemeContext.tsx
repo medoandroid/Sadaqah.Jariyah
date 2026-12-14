@@ -17,6 +17,8 @@ export type ReadingLayout = 'continuous' | 'cards';
 interface ThemeContextType {
   theme: MushafTheme;
   setTheme: (theme: MushafTheme) => void;
+  isDarkMode: boolean;
+  toggleDarkMode: () => void;
   frameStyle: FrameStyle;
   setFrameStyle: (frame: FrameStyle) => void;
   patternStyle: PatternStyle;
@@ -51,10 +53,10 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
     id: 'royal_gold',
     name: 'المصحف الملكي المذهب',
     desc: 'ورق عاجي ملكي مع إطار مذهب ناصع وتأطير إسلامي فاخر',
-    pageBg: 'bg-[#FBF8EF]',
+    pageBg: 'bg-[#FCF9F0]',
     textClass: 'text-stone-900',
-    borderClass: 'border-amber-600/40 shadow-amber-900/5',
-    headerBg: 'bg-amber-100/60',
+    borderClass: 'border-amber-600/35 shadow-amber-900/5',
+    headerBg: 'bg-amber-100/55',
     goldAccent: 'text-amber-800',
     ayahMarkerColor: 'text-amber-700',
     highlightBg: 'bg-amber-200/40',
@@ -64,10 +66,10 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
     id: 'parchment',
     name: 'المخطوطة الأندلسية',
     desc: 'ورق أثري كلاسيكي مائل للصفرة مع لمسات تراثية دافئة',
-    pageBg: 'bg-[#F7F2E7]',
+    pageBg: 'bg-[#F6F0E4]',
     textClass: 'text-stone-850',
-    borderClass: 'border-[#D9CCA8]',
-    headerBg: 'bg-[#EFE8D6]',
+    borderClass: 'border-[#D4C49E]',
+    headerBg: 'bg-[#EDE5D2]',
     goldAccent: 'text-amber-900',
     ayahMarkerColor: 'text-amber-800',
     highlightBg: 'bg-amber-100/50',
@@ -77,7 +79,7 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
     id: 'ottoman_cream',
     name: 'التحفة العثمانية الشريفة',
     desc: 'خلفية كريمية ناصعة مريحة للنظر مستوحاة من مصحف المدينة',
-    pageBg: 'bg-[#FCFBF8]',
+    pageBg: 'bg-[#FDFCF8]',
     textClass: 'text-stone-900',
     borderClass: 'border-stone-300',
     headerBg: 'bg-stone-100',
@@ -90,9 +92,9 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
     id: 'emerald',
     name: 'الروضة الزمردية',
     desc: 'أخضر رحماني مريح للعينين بنكهة قرآنية مباركة',
-    pageBg: 'bg-[#EDF5EE]',
+    pageBg: 'bg-[#ECF5EE]',
     textClass: 'text-emerald-950',
-    borderClass: 'border-emerald-600/35',
+    borderClass: 'border-emerald-700/30',
     headerBg: 'bg-emerald-100/60',
     goldAccent: 'text-emerald-800',
     ayahMarkerColor: 'text-emerald-700',
@@ -101,15 +103,15 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
   },
   night: {
     id: 'night',
-    name: 'المصحف الليلي المخملي',
-    desc: 'أسود كحلي عميق مع خطوط ذهبية خافتة لقراءة هادئة ليلاً',
-    pageBg: 'bg-[#15171C]',
+    name: 'المصحف الليلي الزمردي',
+    desc: 'خلفية زمردية ليلية مخملية مع خطوط ذهبية هادئة مريحة للعين',
+    pageBg: 'bg-[#0B1914]',
     textClass: 'text-stone-100',
-    borderClass: 'border-stone-800',
-    headerBg: 'bg-stone-900',
-    goldAccent: 'text-amber-400',
+    borderClass: 'border-amber-500/25',
+    headerBg: 'bg-[#0F241C]',
+    goldAccent: 'text-amber-300',
     ayahMarkerColor: 'text-amber-400',
-    highlightBg: 'bg-amber-950/40',
+    highlightBg: 'bg-amber-950/45',
     isDark: true,
   },
   pure: {
@@ -131,7 +133,8 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<MushafTheme>(() => {
-    return storageService.getString('mushaf_theme', 'royal_gold') as MushafTheme;
+    const saved = storageService.getString('mushaf_theme', 'royal_gold') as MushafTheme;
+    return THEME_PALETTES[saved] ? saved : 'royal_gold';
   });
 
   const [frameStyle, setFrameStyleState] = useState<FrameStyle>(() => {
@@ -158,21 +161,40 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return storageService.get<boolean>('quran_show_tafsir', false);
   });
 
-  // Apply dark mode & theme data attribute to document
+  const isDarkMode = theme === 'night';
+
+  // Apply dark mode, theme data attribute, and browser chrome theme-color
   useEffect(() => {
     try {
       document.documentElement.setAttribute('data-theme', theme);
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]');
       if (theme === 'night') {
         document.documentElement.classList.add('dark');
+        metaThemeColor?.setAttribute('content', '#06110D');
       } else {
         document.documentElement.classList.remove('dark');
+        metaThemeColor?.setAttribute('content', '#051610');
       }
     } catch (e) {}
   }, [theme]);
 
   const setTheme = (t: MushafTheme) => {
+    if (t !== 'night') {
+      storageService.setString('mushaf_last_light_theme', t);
+    }
     setThemeState(t);
     storageService.setString('mushaf_theme', t);
+  };
+
+  const toggleDarkMode = () => {
+    if (theme === 'night') {
+      const lastLight = storageService.getString('mushaf_last_light_theme', 'royal_gold') as MushafTheme;
+      const target = lastLight !== 'night' && THEME_PALETTES[lastLight] ? lastLight : 'royal_gold';
+      setTheme(target);
+    } else {
+      storageService.setString('mushaf_last_light_theme', theme);
+      setTheme('night');
+    }
   };
 
   const setFrameStyle = (frame: FrameStyle) => {
@@ -214,6 +236,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         theme,
         setTheme,
+        isDarkMode,
+        toggleDarkMode,
         frameStyle,
         setFrameStyle,
         patternStyle,

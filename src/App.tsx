@@ -25,6 +25,8 @@ import { FloatingSebhaInfoModal } from './components/FloatingSebhaInfoModal';
 import { NotificationSettingsModal } from './components/NotificationSettingsModal';
 import { floatingSebhaService } from './services/floatingSebhaService';
 import { notificationService } from './services/notificationService';
+import { metricsService } from './services/metricsService';
+import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Sparkles } from 'lucide-react';
 
@@ -110,6 +112,24 @@ function AppContent() {
       notificationService.stopBackgroundScheduler();
     };
   }, []);
+
+  // Track real session visit in hidden project metrics file (.sadaqah-metrics.json)
+  useEffect(() => {
+    metricsService.trackSessionView();
+  }, []);
+
+  // Track Haramain live stream tab visits once per session
+  useEffect(() => {
+    if (activeTab !== 'haramain') return;
+    try {
+      const key = 'sadaqah_haramain_visit_recorded_v1';
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } catch {
+      // Proceed even if sessionStorage is unavailable
+    }
+    metricsService.trackEvent('haramain', 1, 'مشاهدة بث الحرمين الشريفين');
+  }, [activeTab]);
 
   // Persist state across reloads, tab closes, and page navigation
   useEffect(() => {
@@ -233,7 +253,7 @@ function AppContent() {
   return (
     <div
       data-dmda-engine="v1-enterprise"
-      className="min-h-screen flex flex-col bg-[#F8F7F4] dark:bg-[#07130e] text-stone-900 dark:text-stone-100 font-sans selection:bg-amber-100 selection:text-amber-950 transition-colors"
+      className="min-h-screen flex flex-col overflow-x-clip bg-[#F6F4EF] dark:bg-[#050F0B] text-stone-900 dark:text-stone-100 font-sans selection:bg-amber-200/70 selection:text-stone-950 transition-colors duration-300"
     >
       
       {/* Top Date & Reminders Bar */}
@@ -247,7 +267,7 @@ function AppContent() {
         onOpenEgyptianCompanion={() => setIsEgyptianCompanionOpen(true)}
       />
 
-      {/* Floating Liquid Glass Navigation Bar */}
+      {/* Floating Apple Liquid Glass Navigation Bar */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -261,8 +281,8 @@ function AppContent() {
 
       {/* Main Body Content with Dynamic Padding when Player is Active */}
       <main
-        className={`flex-1 w-full pt-2 sm:pt-4 transition-all duration-300 ${
-          isAudioActive ? 'pb-48 sm:pb-40 lg:pb-32' : 'pb-24 sm:pb-20 lg:pb-12'
+        className={`flex-1 w-full pt-3 sm:pt-5 transition-all duration-300 ${
+          isAudioActive ? 'pb-48 lg:pb-32' : 'pb-28 lg:pb-12'
         }`}
       >
         {activeTab === 'home' && (
@@ -379,6 +399,9 @@ function AppContent() {
 
       {/* Floating Quranic Liquid Glass Player Island */}
       <AudioPlayerBar />
+
+      {/* Apple Liquid Glass Scroll-to-Top Orb */}
+      <ScrollToTopButton hasActiveAudio={isAudioActive} />
 
       {/* Mobile Bottom Thumb Navigation */}
       <MobileBottomNav
