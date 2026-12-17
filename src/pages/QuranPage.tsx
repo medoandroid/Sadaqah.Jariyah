@@ -26,8 +26,11 @@ import {
   Download,
   Eye,
   EyeOff,
-  ChevronsDown
+  ChevronsDown,
+  BookMarked
 } from 'lucide-react';
+import { PaperMushafPage } from './PaperMushafPage';
+import { triggerHaptic } from '../utils/haptics';
 import { ALL_SURAHS } from '../data/quranMeta';
 import { fetchSurahDetail, saveLastReadBookmark, getLastReadBookmark, Bookmark as BookmarkType } from '../services/quranService';
 import { Ayah, SurahDetail } from '../types';
@@ -59,6 +62,9 @@ import { userStateService } from '../services/userStateService';
 
 interface QuranPageProps {
   initialSurahNumber?: number;
+  initialSubMode?: 'text' | 'mushaf';
+  initialMushafPage?: number;
+  onSubModeChange?: (mode: 'text' | 'mushaf') => void;
   onOpenDedicationForSurah?: (surahName: string) => void;
   onOpenMushafPage?: (pageNumber: number) => void;
 }
@@ -96,9 +102,20 @@ function normalizeArabic(text: string): string {
 
 export const QuranPage: React.FC<QuranPageProps> = ({
   initialSurahNumber = 1,
+  initialSubMode,
+  initialMushafPage,
+  onSubModeChange,
   onOpenDedicationForSurah,
   onOpenMushafPage,
 }) => {
+  const [quranSubMode, setQuranSubMode] = useState<'text' | 'mushaf'>(() => {
+    if (initialSubMode) return initialSubMode;
+    const saved = storageService.getString('quran_sub_mode', 'text');
+    return saved === 'mushaf' ? 'mushaf' : 'text';
+  });
+  const [mushafPage, setMushafPage] = useState<number>(() => {
+    return initialMushafPage || storageService.getNumber('paper_mushaf_page', 1);
+  });
   const [selectedSurahNumber, setSelectedSurahNumber] = useState<number>(() => {
     return initialSurahNumber || storageService.getNumber('selected_surah_number', 1);
   });
@@ -106,6 +123,30 @@ export const QuranPage: React.FC<QuranPageProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [viewMode, setViewMode] = useState<'reader' | 'surahsList'>('reader');
+
+  const switchSubMode = (mode: 'text' | 'mushaf', pageOverride?: number) => {
+    triggerHaptic('selection');
+    if (mode === 'mushaf' && pageOverride && pageOverride >= 1 && pageOverride <= 604) {
+      setMushafPage(pageOverride);
+      storageService.setNumber('paper_mushaf_page', pageOverride);
+    }
+    setQuranSubMode(mode);
+    storageService.setString('quran_sub_mode', mode);
+    onSubModeChange?.(mode);
+  };
+
+  useEffect(() => {
+    if (initialSubMode) {
+      setQuranSubMode(initialSubMode);
+      storageService.setString('quran_sub_mode', initialSubMode);
+    }
+  }, [initialSubMode]);
+
+  useEffect(() => {
+    if (initialMushafPage && initialMushafPage >= 1 && initialMushafPage <= 604) {
+      setMushafPage(initialMushafPage);
+    }
+  }, [initialMushafPage]);
   const [jumpAyah, setJumpAyah] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [lastBookmark, setLastBookmark] = useState<BookmarkType | null>(null);
@@ -496,34 +537,36 @@ export const QuranPage: React.FC<QuranPageProps> = ({
     }
   };
 
-  // Theme-specific styles and color palettes
+  // Theme-specific styles and color palettes (High-contrast luminous ivory on dark surfaces)
   const getThemeStyles = () => {
     switch (theme) {
       case 'night':
         return {
-          wrapper: 'bg-[#0A1913] text-[#EBE8E0] border-amber-500/25 shadow-2xl',
-          text: 'text-[#F0EDE5]',
-          card: 'bg-[#0F231B] border-emerald-900/70 text-[#E6E3DA]',
-          surahHeader: 'bg-[#0D2119] border-amber-500/30 text-[#E6BA56]',
-          accent: 'text-[#E6BA56]',
-          hoverAyah: 'hover:bg-amber-500/15 hover:text-amber-100',
-          verseText: 'text-[#F0EDE5]',
-          cornerColor: 'text-[#E6BA56]/55',
-          outerBorder: 'border-2 border-amber-500/30 shadow-2xl',
-          innerBorder: 'border border-amber-500/20',
+          wrapper: 'bg-[#091712] text-[#FAF6EC] border-[#E6BA56]/30 shadow-2xl',
+          text: 'text-[#FAF6EC]',
+          card: 'bg-[#0E221A] border-emerald-800/75 text-[#F5F1E6]',
+          surahHeader: 'bg-[#0D2119] border-[#E6BA56]/35 text-[#FCE39C]',
+          accent: 'text-[#F5D37B]',
+          hoverAyah: 'hover:bg-amber-400/16 hover:text-[#FFFBF0]',
+          verseText: 'text-[#FAF6EC]',
+          cornerColor: 'text-[#E6BA56]/65',
+          outerBorder: 'border-2 border-[#E6BA56]/35 shadow-2xl',
+          innerBorder: 'border border-[#E6BA56]/25',
+          isDarkSurface: true,
         };
       case 'emerald':
         return {
-          wrapper: 'bg-[#0E2018] text-[#D8EADB] border-emerald-900 shadow-2xl',
-          text: 'text-[#E0EFE6]',
-          card: 'bg-[#132A20] border-emerald-800/80 text-[#D4E8DC]',
-          surahHeader: 'bg-[#163327] border-emerald-600/50 text-emerald-300',
-          accent: 'text-emerald-400',
-          hoverAyah: 'hover:bg-emerald-950/50 hover:text-emerald-200',
-          verseText: 'text-[#E0EFE6]',
-          cornerColor: 'text-emerald-500/60',
-          outerBorder: 'border-2 border-emerald-800/70 shadow-2xl',
-          innerBorder: 'border border-emerald-500/30',
+          wrapper: 'bg-[#0B1E16] text-[#F2F8F4] border-emerald-700/60 shadow-2xl',
+          text: 'text-[#F4FAF6]',
+          card: 'bg-[#112A20] border-emerald-700/75 text-[#EDF6F0]',
+          surahHeader: 'bg-[#143326] border-emerald-400/45 text-[#B7F4D4]',
+          accent: 'text-[#7BE5B2]',
+          hoverAyah: 'hover:bg-emerald-400/15 hover:text-white',
+          verseText: 'text-[#F4FAF6]',
+          cornerColor: 'text-emerald-400/65',
+          outerBorder: 'border-2 border-emerald-600/50 shadow-2xl',
+          innerBorder: 'border border-emerald-400/30',
+          isDarkSurface: true,
         };
       case 'ottoman_cream':
         return {
@@ -582,10 +625,66 @@ export const QuranPage: React.FC<QuranPageProps> = ({
   };
 
   const currentStyles = getThemeStyles();
+  const isDarkQuranSurface = theme === 'night' || theme === 'emerald';
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+      {/* Unified Native Apple Liquid Glass Mode Switcher: Text Quran <-> Paper Mushaf */}
+      {!focusMode && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div
+            role="tablist"
+            aria-label="وضع عرض القرآن الكريم"
+            className="grid grid-cols-2 p-1 rounded-2xl liquid-glass-track w-full sm:w-auto sm:min-w-[340px]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={quranSubMode === 'text'}
+              onClick={() => switchSubMode('text')}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer native-tap whitespace-nowrap ${
+                quranSubMode === 'text'
+                  ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
+              }`}
+            >
+              <BookOpen className="w-4 h-4 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+              <span>القرآن النصي والتفسير</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={quranSubMode === 'mushaf'}
+              onClick={() => switchSubMode('mushaf', surahDetail?.startPage)}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-[13px] font-bold flex items-center justify-center gap-2 transition-all cursor-pointer native-tap whitespace-nowrap ${
+                quranSubMode === 'mushaf'
+                  ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
+              }`}
+            >
+              <BookMarked className="w-4 h-4 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+              <span>المصحف المصور</span>
+            </button>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-2 text-xs text-stone-500 dark:text-stone-300 px-1">
+            <span>{quranSubMode === 'mushaf' ? 'مصحف المدينة الورقي (٦٠٤ صفحة)' : 'قراءة تفاعلية مع التفسير والحفظ والتلاوة'}</span>
+          </div>
+        </div>
+      )}
+
+      {quranSubMode === 'mushaf' ? (
+        <div className="animate-native-view">
+          <PaperMushafPage
+            embedded
+            initialPage={mushafPage}
+            onOpenDedication={() => onOpenDedicationForSurah?.('قراءة المصحف الشريف')}
+          />
+        </div>
+      ) : (
+      <div className="space-y-5 animate-native-view">
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-stone-900/90 text-amber-200 text-xs font-semibold shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200">
@@ -862,14 +961,17 @@ export const QuranPage: React.FC<QuranPageProps> = ({
             </div>
           )}
 
-          {/* Switch to Paper Mushaf view for current Surah */}
-          {onOpenMushafPage && surahDetail && (
+          {/* Switch to Paper Mushaf view for current Surah inside this unified Quran tab */}
+          {surahDetail && (
             <button
-              onClick={() => onOpenMushafPage(surahDetail.startPage)}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-300 dark:border-amber-500/35 text-amber-900 dark:text-amber-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-98"
+              onClick={() => {
+                switchSubMode('mushaf', surahDetail.startPage);
+                onOpenMushafPage?.(surahDetail.startPage);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-300 dark:border-amber-500/35 text-amber-900 dark:text-amber-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer active:scale-98"
               title="عرض هذه السورة في المصحف الورقي المصور"
             >
-              <BookOpen className="w-3.5 h-3.5 text-amber-800 dark:text-[#E6BA56]" />
+              <BookMarked className="w-3.5 h-3.5 text-amber-800 dark:text-[#E6BA56]" />
               <span>المصحف المصور (ص {surahDetail.startPage})</span>
             </button>
           )}
@@ -1431,19 +1533,18 @@ export const QuranPage: React.FC<QuranPageProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
-                  {onOpenMushafPage && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenMushafPage(surah.startPage);
-                      }}
-                      className="p-2 rounded-xl text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors cursor-pointer"
-                      title={`فتح سورة ${surah.name} في المصحف الورقي (ص ${surah.startPage})`}
-                    >
-                      <BookOpen className="w-4 h-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      switchSubMode('mushaf', surah.startPage);
+                      onOpenMushafPage?.(surah.startPage);
+                    }}
+                    className="p-2 rounded-xl text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                    title={`فتح سورة ${surah.name} في المصحف الورقي (ص ${surah.startPage})`}
+                  >
+                    <BookMarked className="w-4 h-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1538,15 +1639,19 @@ export const QuranPage: React.FC<QuranPageProps> = ({
 
               {/* Bismillah Header */}
               {surahDetail.number !== 9 && surahDetail.number !== 1 && (
-                <BismillahHeader />
+                <BismillahHeader isDarkSurface={isDarkQuranSurface} />
               )}
 
               {/* Selection Instruction Hint / Search Filter Status */}
-              <div className="text-center text-xs text-stone-500 dark:text-stone-400 select-none">
+              <div
+                className={`text-center text-xs select-none ${
+                  isDarkQuranSurface ? 'text-[#C8D9D0]' : 'text-stone-500 dark:text-stone-300'
+                }`}
+              >
                 {inSurahQuery ? (
                   <span>
                     نتائج البحث داخل سورة {surahDetail.name}:{' '}
-                    <strong className="text-amber-700 dark:text-[#E6BA56]">{displayedAyahs.length}</strong> آية مطابقة
+                    <strong className="text-amber-700 dark:text-[#FCE39C]">{displayedAyahs.length}</strong> آية مطابقة
                   </span>
                 ) : hifzMode ? (
                   <span>وضع الحفظ مفعّل · انقر على أي آية مموّهة لكشف نصها والتحقق من حفظك</span>
@@ -1613,6 +1718,7 @@ export const QuranPage: React.FC<QuranPageProps> = ({
                         </span>
                         <AyahEndMarker
                           number={ayah.numberInSurah}
+                          isDarkSurface={isDarkQuranSurface}
                           className={isSelected ? 'text-amber-400 scale-105' : ''}
                         />
                       </span>
@@ -1770,6 +1876,8 @@ export const QuranPage: React.FC<QuranPageProps> = ({
           )}
 
         </div>
+      )}
+      </div>
       )}
 
     </div>

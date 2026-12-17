@@ -249,33 +249,34 @@ export const DuasPage: React.FC<DuasPageProps> = ({ onOpenDedication, onOpenProf
       
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-stone-900/95 text-amber-200 text-xs sm:text-sm font-semibold shadow-2xl border border-amber-500/40 backdrop-blur-md animate-in fade-in duration-200 text-center max-w-md">
-          {toastMsg}
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full liquid-glass-hud text-stone-100 text-xs sm:text-sm font-semibold animate-fade-scale text-center max-w-md flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#E6BA56] shrink-0" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="text-xs font-semibold text-amber-800 dark:text-[#E6BA56] tracking-wide">
+      {/* Apple Liquid Glass Header Banner */}
+      <div className="p-6 sm:p-8 rounded-[30px] liquid-glass-panel text-center space-y-3">
+        <div className="text-xs font-bold text-amber-800 dark:text-[#F5D37B] tracking-wide">
           مكتبة أدعية المتوفين والمغفرة والرحمة
         </div>
-        <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100 tracking-tight">
+        <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-[#FAF6EC] tracking-tight">
           أدعية المتوفين والاستغفار المأثور
         </h1>
-        <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed">
+        <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-[#D8E2DC] leading-relaxed max-w-2xl mx-auto">
           خير ما يُهدى للميت في قبره الدعاء الصادق بالرحمة والمغفرة وسؤال الفردوس الأعلى، وصيغ الاستغفار التي تمحو الذنوب والخطايا.
         </p>
       </div>
 
       {/* SECTION 1: SMART PERSONALIZED DUA BANNER FOR CONNECTION OR CLOSEST RELATIVE */}
       {profile.hasConfigured || profile.closestRelative ? (
-        <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-amber-950 via-stone-900 to-amber-900 text-white shadow-2xl border border-amber-500/30 relative overflow-hidden">
+        <div className="p-6 sm:p-8 rounded-[30px] dmda-glass-emerald text-white relative overflow-hidden">
           <div className="relative z-10 space-y-5">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2 text-amber-300 text-xs font-bold">
-                <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-white/12">
+              <div className="flex flex-wrap items-center gap-2 text-[#F5D37B] text-xs font-bold">
+                <Heart className="w-4 h-4 fill-rose-400 text-rose-400" />
                 <span>دعاء مخصص ومناسب لصلتك:</span>
-                <span className="bg-amber-500/20 text-amber-200 px-2.5 py-0.5 rounded-full border border-amber-400/40 text-sm">
+                <span className="text-[#FAF6EC] font-amiri text-sm sm:text-base">
                   {profile.closestRelative
                     ? `${profile.closestRelative} (${userProfileService.getHonorific(profile)})`
                     : userProfileService.getConnectionBadge(profile)}
@@ -286,7 +287,7 @@ export const DuasPage: React.FC<DuasPageProps> = ({ onOpenDedication, onOpenProf
                 <button
                   type="button"
                   onClick={onOpenProfile}
-                  className="text-xs text-amber-200/80 hover:text-amber-100 flex items-center gap-1.5 cursor-pointer underline decoration-amber-400/60 hover:decoration-amber-300"
+                  className="text-xs text-[#FCE7A8] hover:text-white flex items-center gap-1.5 cursor-pointer underline decoration-[#E6BA56]/60 hover:decoration-[#E6BA56]"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>تعديل صلتك بهم</span>
@@ -298,17 +299,17 @@ export const DuasPage: React.FC<DuasPageProps> = ({ onOpenDedication, onOpenProf
               {personalizedDuas.map((pDua, idx) => (
                 <div
                   key={idx}
-                  className="p-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 backdrop-blur-xs flex flex-col justify-between space-y-4 transition-all"
+                  className="p-5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.11] border border-white/12 backdrop-blur-xs flex flex-col justify-between space-y-4 transition-all"
                 >
                   <div className="space-y-2">
-                    <h3 className="font-amiri text-lg font-bold text-amber-200">
+                    <h3 className="font-amiri text-lg font-bold text-[#FCE7A8]">
                       {pDua.title}
                     </h3>
-                    <p className="font-amiri text-base sm:text-lg text-stone-100 leading-relaxed bg-black/20 p-3.5 rounded-xl border border-white/10">
+                    <p className="font-amiri text-base sm:text-lg text-[#FAF6EC] leading-relaxed bg-black/25 p-3.5 rounded-xl border border-white/10">
                       «{pDua.arabic}»
                     </p>
-                    <p className="text-xs text-amber-300/80 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <p className="text-xs text-emerald-200/85 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0 text-[#E6BA56]" />
                       <span>{pDua.virtue}</span>
                     </p>
                   </div>
@@ -323,9 +324,9 @@ export const DuasPage: React.FC<DuasPageProps> = ({ onOpenDedication, onOpenProf
                           onOpenDedication();
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-sm"
+                      className="px-4 min-h-[40px] rounded-full dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 native-tap shadow-sm"
                     >
-                      <Heart className="w-3.5 h-3.5 fill-stone-950" />
+                      <Heart className="w-3.5 h-3.5 fill-amber-100 text-amber-100" />
                       <span>
                         {profile.closestRelative
                           ? `أهدِ هذا الدعاء لـ (${profile.closestRelative})`

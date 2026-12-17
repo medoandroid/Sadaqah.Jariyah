@@ -104,14 +104,14 @@ const THEME_PALETTES: Record<MushafTheme, ThemePalette> = {
   night: {
     id: 'night',
     name: 'المصحف الليلي الزمردي',
-    desc: 'خلفية زمردية ليلية مخملية مع خطوط ذهبية هادئة مريحة للعين',
-    pageBg: 'bg-[#0B1914]',
-    textClass: 'text-stone-100',
-    borderClass: 'border-amber-500/25',
+    desc: 'خلفية زمردية ليلية مخملية مع نص قرآني عاجي ناصع ولمسات ذهبية مريحة للعين',
+    pageBg: 'bg-[#0A1813]',
+    textClass: 'text-[#FAF6EC]',
+    borderClass: 'border-[#E6BA56]/30',
     headerBg: 'bg-[#0F241C]',
-    goldAccent: 'text-amber-300',
-    ayahMarkerColor: 'text-amber-400',
-    highlightBg: 'bg-amber-950/45',
+    goldAccent: 'text-[#FCE39C]',
+    ayahMarkerColor: 'text-[#F5D37B]',
+    highlightBg: 'bg-amber-500/18',
     isDark: true,
   },
   pure: {
@@ -133,8 +133,16 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<MushafTheme>(() => {
-    const saved = storageService.getString('mushaf_theme', 'royal_gold') as MushafTheme;
-    return THEME_PALETTES[saved] ? saved : 'royal_gold';
+    const saved = storageService.getString('mushaf_theme', '') as MushafTheme;
+    if (saved && THEME_PALETTES[saved]) return saved;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ) {
+      return 'night';
+    }
+    return 'royal_gold';
   });
 
   const [frameStyle, setFrameStyleState] = useState<FrameStyle>(() => {
@@ -163,16 +171,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const isDarkMode = theme === 'night';
 
-  // Apply dark mode, theme data attribute, and browser chrome theme-color
+  // Apply dark mode, theme data attribute, colorScheme, and browser chrome theme-color
   useEffect(() => {
     try {
       document.documentElement.setAttribute('data-theme', theme);
       const metaThemeColor = document.querySelector('meta[name="theme-color"]');
       if (theme === 'night') {
         document.documentElement.classList.add('dark');
+        document.documentElement.style.colorScheme = 'dark';
         metaThemeColor?.setAttribute('content', '#06110D');
       } else {
         document.documentElement.classList.remove('dark');
+        document.documentElement.style.colorScheme = 'light';
         metaThemeColor?.setAttribute('content', '#051610');
       }
     } catch (e) {}

@@ -24,17 +24,21 @@ import {
 } from 'lucide-react';
 import { ALL_SURAHS } from '../data/quranMeta';
 import { useAudio } from '../context/AudioContext';
+import { useTheme } from '../context/ThemeContext';
 import { Star8Rosette, IslamicCorner } from '../components/IslamicDecoration';
 import { recordDedication } from '../services/dedicationService';
 import { playPaperFlipSound } from '../utils/soundEffects';
+import { triggerHaptic } from '../utils/haptics';
 import { SurahPickerModal } from '../components/SurahPickerModal';
 import { JuzPickerModal } from '../components/JuzPickerModal';
 import { AyahShareModal } from '../components/AyahShareModal';
+import { MushafPageCanvas, preloadMushafPage } from '../components/MushafPageCanvas';
 import { storageService } from '../services/storageService';
 
 interface PaperMushafPageProps {
   initialPage?: number;
   onOpenDedication?: () => void;
+  embedded?: boolean;
 }
 
 export type PaperTheme = 'classic' | 'sepia' | 'night' | 'emerald';
@@ -42,7 +46,9 @@ export type GrabZone = 'top' | 'center' | 'bottom';
 
 export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
   initialPage = 1,
+  embedded = false,
 }) => {
+  const { isDarkMode } = useTheme();
   const [currentPage, setCurrentPage] = useState<number>(() => {
     return storageService.getNumber('paper_mushaf_page', initialPage);
   });
@@ -57,7 +63,9 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
   const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
   const [savedBookmarkPage, setSavedBookmarkPage] = useState<number | null>(null);
   const [paperTheme, setPaperTheme] = useState<PaperTheme>(() => {
-    return storageService.getString('paper_mushaf_theme', 'classic') as PaperTheme;
+    if (isDarkMode) return 'night';
+    const saved = storageService.getString('paper_mushaf_theme', 'classic') as PaperTheme;
+    return saved || 'classic';
   });
   const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() => {
     return storageService.get<boolean>('paper_mushaf_sound', true);
@@ -65,6 +73,13 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
   const [readingLamp, setReadingLamp] = useState<boolean>(() => {
     return storageService.get<boolean>('paper_mushaf_lamp', true);
   });
+  const [nightInkTone, setNightInkTone] = useState<'ivory' | 'pure'>(() => {
+    const saved = storageService.getString('paper_mushaf_night_ink', 'ivory');
+    return saved === 'pure' ? 'pure' : 'ivory';
+  });
+  const [showMobileTools, setShowMobileTools] = useState<boolean>(false);
+  const prevDarkModeRef = useRef<boolean>(isDarkMode);
+  const dragAxisLockedRef = useRef<'x' | 'y' | null>(null);
   const [focusMode, setFocusMode] = useState<boolean>(false);
   const [isCachingJuz, setIsCachingJuz] = useState<boolean>(false);
   const [loadedPages, setLoadedPages] = useState<Record<number, boolean>>({});
@@ -106,23 +121,27 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     }
   }, [initialPage]);
 
-  // Fast Global CDN for Madinah Mushaf Pages
-  const getPageImageUrl = (page: number) => {
+  // Automatically sync Mushaf paper theme when user toggles global Dark Mode
+  useEffect(() => {
+    if (prevDarkModeRef.current === isDarkMode) return;
+    prevDarkModeRef.current = isDarkMode;
+    if (isDarkMode) {
+      setPaperTheme((curr) => {
+        if (curr !== 'night') {
+          storageService.setString('paper_mushaf_last_light_theme', curr);
+        }
+        return 'night';
+      });
+    } else {
+      const lastLight = storageService.getString('paper_mushaf_last_light_theme', 'classic') as PaperTheme;
+      setPaperTheme(lastLight && lastLight !== 'night' ? lastLight : 'classic');
+    }
+  }, [isDarkMode]);
+
+  // CORS-enabled CDN for fetch/download/offline cache operations
+  const getCorsPageImageUrl = (page: number) => {
     const padded = String(page).padStart(3, '0');
     return `https://cdn.jsdelivr.net/gh/GovarJabbar/Quran-PNG@master/${padded}.png`;
-  };
-
-  const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>, page: number) => {
-    const img = e.currentTarget;
-    const padded = String(page).padStart(3, '0');
-    const fallback1 = `https://android.quran.com/data/width_1260/page${padded}.png`;
-    const fallback2 = `https://raw.githubusercontent.com/GovarJabbar/Quran-PNG/master/${padded}.png`;
-
-    if (img.src !== fallback1) {
-      img.src = fallback1;
-    } else if (img.src !== fallback2) {
-      img.src = fallback2;
-    }
   };
 
   const activeDisplayPage = scrubPage ?? currentPage;
@@ -148,16 +167,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
 
   // Ultra-Fast Preloading & Decoding of Adjacent Pages for 0ms Instant Flipping
   useEffect(() => {
-    const preloadAndDecode = (pageNum: number) => {
-      if (pageNum >= 1 && pageNum <= 604) {
-        const img = new Image();
-        img.src = getPageImageUrl(pageNum);
-        if ('decode' in img) {
-          img.decode().catch(() => {});
-        }
-      }
-    };
-    [1, -1, 2, -2, 3, -3, 4].forEach((offset) => preloadAndDecode(currentPage + offset));
+    [1, -1, 2, -2, 3, -3, 4].forEach((offset) => preloadMushafPage(currentPage + offset));
   }, [currentPage]);
 
   // Check saved bookmark on load
@@ -180,7 +190,8 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     storageService.setNumber('paper_mushaf_zoom', zoomLevel);
     storageService.set('paper_mushaf_sound', isSoundEnabled);
     storageService.set('paper_mushaf_lamp', readingLamp);
-  }, [currentPage, paperTheme, dualPageMode, zoomLevel, isSoundEnabled, readingLamp]);
+    storageService.setString('paper_mushaf_night_ink', nightInkTone);
+  }, [currentPage, paperTheme, dualPageMode, zoomLevel, isSoundEnabled, readingLamp, nightInkTone]);
 
   // Fullscreen listener sync
   useEffect(() => {
@@ -202,6 +213,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
       setTargetPage(newPage);
       setGrabZone(zone);
       setIsFlipping(true);
+      triggerHaptic('selection');
 
       if (isSoundEnabled) {
         playPaperFlipSound();
@@ -262,12 +274,13 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleNextPage, handlePrevPage, focusMode]);
 
-  // Real-time Interactive Touch & Drag Handlers based on Grab Zone
+  // Real-time Interactive Touch & Drag Handlers with Native Axis Lock (preserves vertical scrolling)
   const handleDragStart = (clientX: number, clientY: number) => {
     if (isFlipping) return;
     dragStartXRef.current = clientX;
     dragStartYRef.current = clientY;
     dragStartTimeRef.current = Date.now();
+    dragAxisLockedRef.current = null;
     setIsDragging(true);
 
     if (pageContainerRef.current) {
@@ -283,10 +296,20 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     }
   };
 
-  const handleDragMove = (clientX: number) => {
+  const handleDragMove = (clientX: number, clientY?: number) => {
     if (dragStartXRef.current === null || isFlipping) return;
-    const diff = clientX - dragStartXRef.current;
-    const bounded = Math.max(-160, Math.min(160, diff));
+    const diffX = clientX - dragStartXRef.current;
+
+    if (clientY !== undefined && dragStartYRef.current !== null && dragAxisLockedRef.current === null) {
+      const diffY = clientY - dragStartYRef.current;
+      if (Math.abs(diffX) > 10 || Math.abs(diffY) > 10) {
+        dragAxisLockedRef.current = Math.abs(diffX) > Math.abs(diffY) * 1.15 ? 'x' : 'y';
+      }
+    }
+
+    if (dragAxisLockedRef.current === 'y') return;
+
+    const bounded = Math.max(-160, Math.min(160, diffX));
     setDragOffset(bounded);
 
     if (bounded > 0 && currentPage < 604) {
@@ -303,16 +326,17 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
   const handleDragEnd = () => {
     if (dragStartXRef.current === null) return;
     const duration = Date.now() - dragStartTimeRef.current;
-    const distance = dragOffset;
+    const distance = dragAxisLockedRef.current === 'y' ? 0 : dragOffset;
     const velocity = Math.abs(distance) / Math.max(duration, 1);
 
     dragStartXRef.current = null;
     dragStartYRef.current = null;
+    dragAxisLockedRef.current = null;
     setIsDragging(false);
 
-    if (distance > 30 || (distance > 15 && velocity > 0.25)) {
+    if (distance > 34 || (distance > 18 && velocity > 0.28)) {
       handleNextPage(grabZone);
-    } else if (distance < -30 || (distance < -15 && velocity > 0.25)) {
+    } else if (distance < -34 || (distance < -18 && velocity > 0.28)) {
       handlePrevPage(grabZone);
     } else {
       setLeafRotation(0);
@@ -325,6 +349,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
       localStorage.setItem('sadaqah_paper_mushaf_bookmark', String(currentPage));
       setSavedBookmarkPage(currentPage);
       setIsBookmarked(true);
+      triggerHaptic('success');
       showToast(`تم وضع الشريط الحريري عند الصفحة ${currentPage}`);
     } catch {}
   };
@@ -378,7 +403,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     try {
       showToast('جاري تحضير وتنزيل صورة الصفحة بدقة عالية...');
       const padded = String(pageNum).padStart(3, '0');
-      const url = getPageImageUrl(pageNum);
+      const url = getCorsPageImageUrl(pageNum);
       const res = await fetch(url);
       if (!res.ok) throw new Error('فشل جلب الصورة');
       const blob = await res.blob();
@@ -406,7 +431,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
       if ('caches' in window) {
         const cache = await caches.open('mushaf_pages_offline_cache_v1');
         for (let p = startPage; p <= endPage; p++) {
-          const url = getPageImageUrl(p);
+          const url = getCorsPageImageUrl(p);
           try {
             await cache.add(url);
           } catch {}
@@ -422,69 +447,81 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
     }
   };
 
-  // Authentic material styling based on paper theme
+  // Authentic material styling based on paper theme (pixel-baked paperHex + inkHex for zero contrast bugs)
   const getThemeStyles = () => {
     switch (paperTheme) {
       case 'sepia':
         return {
           leatherClass: 'mushaf-leather-cover',
-          paperBg: 'bg-[#F8F0DF] border-[#CEBA98]',
+          paperBg: 'bg-[#F5EBD6] border-[#CEBA98]',
+          paperHex: '#F5EBD6',
+          inkHex: '#281B0F',
           innerFrame: 'border-[#B69358]/40',
           grainClass: 'mushaf-paper-grain',
           stackClassRight: 'mushaf-stack-edge-right',
           stackClassLeft: 'mushaf-stack-edge-left',
-          filter: 'sepia(0.32) contrast(1.06) brightness(0.97)',
           headerText: 'text-amber-100/95',
-          subText: 'text-amber-200/75',
-          pageNumColor: 'text-amber-900/70',
+          subText: 'text-amber-200/85',
+          pageNumColor: 'text-amber-900/80',
+          cornerColor: 'text-amber-800/35',
           isDarkPaper: false,
         };
       case 'night':
         return {
           leatherClass: 'mushaf-leather-cover-night',
-          paperBg: 'bg-[#12161E] border-[#2A3342]',
-          innerFrame: 'border-[#E6BA56]/25',
+          paperBg: 'bg-[#0E1F18] border-[#2C5544]',
+          paperHex: '#0E1F18',
+          inkHex: nightInkTone === 'pure' ? '#FFFFFF' : '#FBF2DC',
+          innerFrame: 'border-[#E6BA56]/35',
           grainClass: 'mushaf-paper-grain-night',
           stackClassRight: 'mushaf-stack-edge-night',
           stackClassLeft: 'mushaf-stack-edge-night',
-          filter: 'invert(0.91) hue-rotate(180deg) brightness(0.89) contrast(1.2)',
-          headerText: 'text-amber-200',
-          subText: 'text-stone-400',
-          pageNumColor: 'text-amber-300/70',
+          headerText: 'text-[#FAF5E8]',
+          subText: 'text-[#D8E6DF]',
+          pageNumColor: 'text-[#F5D37B]',
+          cornerColor: 'text-[#E6BA56]/60',
           isDarkPaper: true,
         };
       case 'emerald':
         return {
           leatherClass: 'mushaf-leather-cover-emerald',
-          paperBg: 'bg-[#F1F6F1] border-[#BBD2C1]',
+          paperBg: 'bg-[#EEF5F0] border-[#BBD2C1]',
+          paperHex: '#EEF5F0',
+          inkHex: '#09241B',
           innerFrame: 'border-emerald-700/30',
           grainClass: 'mushaf-paper-grain',
           stackClassRight: 'mushaf-stack-edge-right',
           stackClassLeft: 'mushaf-stack-edge-left',
-          filter: 'sepia(0.14) hue-rotate(78deg) contrast(1.04) brightness(0.98)',
           headerText: 'text-emerald-100',
-          subText: 'text-emerald-200/75',
-          pageNumColor: 'text-emerald-900/70',
+          subText: 'text-emerald-200/85',
+          pageNumColor: 'text-emerald-900/80',
+          cornerColor: 'text-emerald-800/35',
           isDarkPaper: false,
         };
       default: // classic Royal Madinah Parchment
         return {
           leatherClass: 'mushaf-leather-cover',
-          paperBg: 'bg-[#FDFBF5] border-[#D9CCB4]',
+          paperBg: 'bg-[#FCF9F0] border-[#D9CCB4]',
+          paperHex: '#FCF9F0',
+          inkHex: '#181410',
           innerFrame: 'border-[#B47B15]/35',
           grainClass: 'mushaf-paper-grain',
           stackClassRight: 'mushaf-stack-edge-right',
           stackClassLeft: 'mushaf-stack-edge-left',
-          filter: 'contrast(1.03) brightness(0.99)',
           headerText: 'text-amber-100',
-          subText: 'text-amber-200/75',
-          pageNumColor: 'text-stone-500',
+          subText: 'text-amber-200/85',
+          pageNumColor: 'text-stone-700',
+          cornerColor: 'text-amber-700/35',
           isDarkPaper: false,
         };
     }
   };
 
   const themeStyles = getThemeStyles();
+
+  const handlePageCanvasLoaded = useCallback((loadedPage: number) => {
+    setLoadedPages((prev) => (prev[loadedPage] ? prev : { ...prev, [loadedPage]: true }));
+  }, []);
 
   // Dynamic 3D Transform based on corner where the user grabbed the paper
   const getLeafTransform = () => {
@@ -528,67 +565,59 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
       <div
         className={`relative overflow-hidden border select-none transition-colors duration-300 ${roundedClass} ${themeStyles.paperBg} ${extraClass}`}
       >
+        {/* Cotton Paper Fiber Grain Overlay (behind calligraphy so text stays luminous) */}
+        <div
+          className={`pointer-events-none absolute inset-0 z-[1] ${themeStyles.grainClass}`}
+        />
+
+        {/* Authentic 3D Page Arch & Spine Gutter Lighting (behind calligraphy) */}
+        <div
+          className={`pointer-events-none absolute inset-0 z-[2] ${
+            themeStyles.isDarkPaper ? 'mushaf-curve-night' : curveClass
+          }`}
+        />
+
         {/* Subtle Illuminated Double Hairline Margin */}
         <div
-          className={`pointer-events-none absolute inset-1.5 sm:inset-2.5 rounded-lg border ${themeStyles.innerFrame} z-10`}
+          className={`pointer-events-none absolute inset-1.5 sm:inset-2.5 rounded-lg border ${themeStyles.innerFrame} z-[8]`}
         />
 
         {/* Delicate Corner Rosette Flourishes */}
         <IslamicCorner
           position="top-right"
-          className="pointer-events-none absolute top-1.5 right-1.5 w-5 h-5 text-amber-700/35 dark:text-amber-400/25 z-10"
+          className={`pointer-events-none absolute top-1.5 right-1.5 w-5 h-5 z-[8] ${themeStyles.cornerColor || 'text-amber-700/35'}`}
         />
         <IslamicCorner
           position="top-left"
-          className="pointer-events-none absolute top-1.5 left-1.5 w-5 h-5 text-amber-700/35 dark:text-amber-400/25 z-10"
+          className={`pointer-events-none absolute top-1.5 left-1.5 w-5 h-5 z-[8] ${themeStyles.cornerColor || 'text-amber-700/35'}`}
         />
         <IslamicCorner
           position="bottom-right"
-          className="pointer-events-none absolute bottom-1.5 right-1.5 w-5 h-5 text-amber-700/35 dark:text-amber-400/25 z-10"
+          className={`pointer-events-none absolute bottom-1.5 right-1.5 w-5 h-5 z-[8] ${themeStyles.cornerColor || 'text-amber-700/35'}`}
         />
         <IslamicCorner
           position="bottom-left"
-          className="pointer-events-none absolute bottom-1.5 left-1.5 w-5 h-5 text-amber-700/35 dark:text-amber-400/25 z-10"
+          className={`pointer-events-none absolute bottom-1.5 left-1.5 w-5 h-5 z-[8] ${themeStyles.cornerColor || 'text-amber-700/35'}`}
         />
-
-        {/* Cotton Paper Fiber Grain Overlay */}
-        <div
-          className={`pointer-events-none absolute inset-0 z-10 ${themeStyles.grainClass}`}
-        />
-
-        {/* Authentic 3D Page Arch & Spine Gutter Lighting */}
-        {!themeStyles.isDarkPaper && (
-          <div className={`pointer-events-none absolute inset-0 z-10 ${curveClass}`} />
-        )}
 
         {/* Loading Shimmer while High-Res Madinah Page Decodes */}
         {!isLoaded && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 z-0 bg-stone-100/40 dark:bg-stone-900/40">
-            <div className="w-6 h-6 border-2 border-amber-700 border-t-transparent rounded-full animate-spin" />
-            <span className="font-amiri text-xs text-stone-500 dark:text-stone-400">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 z-[5] bg-stone-100/40 dark:bg-[#0D1C16]/70">
+            <div className="w-6 h-6 border-2 border-[#E6BA56] border-t-transparent rounded-full animate-spin" />
+            <span className="font-amiri text-xs text-stone-700 dark:text-[#F5EFE2]">
               جاري تجهيز صفحة {pageNum}...
             </span>
           </div>
         )}
 
-        {/* Authentic Madinah Mushaf Calligraphic Page */}
-        <div className="relative p-2.5 sm:p-4">
-          <img
-            src={getPageImageUrl(pageNum)}
-            onLoad={() =>
-              setLoadedPages((prev) => (prev[pageNum] ? prev : { ...prev, [pageNum]: true }))
-            }
-            onError={(e) => handleImageError(e, pageNum)}
-            alt={`مصحف المدينة النبوية - الصفحة ${pageNum}`}
-            className="w-full h-auto object-contain max-h-[760px] rounded-md transition-opacity duration-200 pointer-events-none relative z-[5]"
-            style={{
-              filter: themeStyles.filter,
-              imageRendering: 'auto',
-              WebkitFontSmoothing: 'antialiased',
-              mixBlendMode: themeStyles.isDarkPaper ? 'normal' : 'multiply',
-            }}
-            loading="eager"
-            draggable={false}
+        {/* Authentic Madinah Mushaf Calligraphic Page (Opaque pixel-baked canvas immune to Force-Dark) */}
+        <div className="relative z-[15] p-2.5 sm:p-4">
+          <MushafPageCanvas
+            pageNum={pageNum}
+            paperColor={themeStyles.paperHex}
+            inkColor={themeStyles.inkHex}
+            isDarkPaper={themeStyles.isDarkPaper}
+            onLoaded={handlePageCanvasLoaded}
           />
         </div>
 
@@ -605,8 +634,10 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
   return (
     <div
       ref={bookContainerRef}
-      className={`max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 text-right transition-colors duration-300 select-none ${
-        isFullscreen ? 'bg-[#08130E] overflow-y-auto min-h-screen' : ''
+      className={`${
+        embedded ? 'w-full space-y-4' : 'max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4'
+      } text-right transition-colors duration-300 select-none ${
+        isFullscreen ? 'bg-[#08130E] overflow-y-auto min-h-screen px-4 py-4' : ''
       }`}
     >
       {/* Toast Alert */}
@@ -780,7 +811,10 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setPaperTheme(opt.id)}
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      setPaperTheme(opt.id);
+                    }}
                     className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                       paperTheme === opt.id
                         ? 'apple-glass-pill-active text-stone-900 dark:text-amber-200 font-bold'
@@ -793,6 +827,34 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
                   </button>
                 ))}
               </div>
+
+              {/* Night Mode Calligraphy Contrast Switcher (Ivory vs Ultra-Crisp Pure White) */}
+              {paperTheme === 'night' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setNightInkTone((prev) => {
+                      const next = prev === 'ivory' ? 'pure' : 'ivory';
+                      showToast(
+                        next === 'pure'
+                          ? 'تم التبديل إلى خط أبيض ناصع عالي التباين'
+                          : 'تم التبديل إلى خط عاجي دافئ مريح للعين'
+                      );
+                      return next;
+                    });
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-400/70 dark:border-[#E6BA56]/40 bg-amber-100/90 dark:bg-[#E6BA56]/15 text-amber-950 dark:text-[#FCE7A8] text-[11px] font-bold cursor-pointer hover:bg-amber-200/80 dark:hover:bg-[#E6BA56]/25 transition-colors"
+                  title="تبديل لون الخط الليلي بين العاجي الدافئ والأبيض الناصع"
+                >
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full border border-stone-400 dark:border-white/50 ${
+                      nightInkTone === 'pure' ? 'bg-white' : 'bg-[#FAF0D7]'
+                    }`}
+                  />
+                  <span>{nightInkTone === 'pure' ? 'خط أبيض ناصع' : 'خط عاجي دافئ'}</span>
+                </button>
+              )}
 
               {/* Ambient Reading Lamp Toggle */}
               <button
@@ -888,11 +950,25 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
               >
                 {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
+              {/* Mobile Extra Tools Drawer Toggle */}
+              <button
+                type="button"
+                onClick={() => setShowMobileTools((prev) => !prev)}
+                className="sm:hidden inline-flex items-center gap-1 px-2.5 min-h-[38px] rounded-xl border border-stone-200/80 dark:border-white/15 bg-white/75 dark:bg-white/8 text-stone-700 dark:text-[#F5EFE2] text-[11px] font-bold cursor-pointer"
+                aria-expanded={showMobileTools}
+              >
+                <span>{showMobileTools ? 'إخفاء الأدوات' : 'أدوات إضافية'}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMobileTools ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           </div>
 
-          {/* Row 2: Bookmarks, Dedication, Export & Offline Juz Caching */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-stone-200/70 dark:border-white/10">
+          {/* Row 2: Bookmarks, Dedication, Export & Offline Juz Caching (Collapsible on Mobile for Native Cleanliness) */}
+          <div
+            className={`${
+              showMobileTools ? 'flex' : 'hidden sm:flex'
+            } flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-stone-200/70 dark:border-white/10`}
+          >
             <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
@@ -1005,7 +1081,7 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
           handleDragStart(e.clientX, e.clientY);
         }}
         onMouseMove={(e) => {
-          if (isDragging) handleDragMove(e.clientX);
+          if (isDragging) handleDragMove(e.clientX, e.clientY);
         }}
         onMouseUp={() => {
           if (isDragging) handleDragEnd();
@@ -1014,13 +1090,17 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
           if (isDragging) handleDragEnd();
         }}
         onTouchStart={(e) => handleDragStart(e.touches[0].clientX, e.touches[0].clientY)}
-        onTouchMove={(e) => handleDragMove(e.touches[0].clientX)}
+        onTouchMove={(e) => handleDragMove(e.touches[0].clientX, e.touches[0].clientY)}
         onTouchEnd={handleDragEnd}
         className={`relative p-3 sm:p-7 lg:p-9 rounded-[2rem] mushaf-desk-surface mushaf-gold-tooling flex flex-col items-center justify-center overflow-hidden transition-all duration-300 cursor-grab active:cursor-grabbing select-none ${themeStyles.leatherClass}`}
       >
-        {/* Warm Overhead Study Lamp Glow */}
+        {/* Warm Overhead Study Lamp Glow (non-darkening aura in night mode) */}
         {readingLamp && (
-          <div className="pointer-events-none absolute inset-0 z-20 mushaf-reading-lamp transition-opacity duration-500" />
+          <div
+            className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-500 ${
+              themeStyles.isDarkPaper ? 'mushaf-reading-lamp-night' : 'mushaf-reading-lamp'
+            }`}
+          />
         )}
 
         {/* Tactile Crimson & Gold Silk Hanging Bookmark Ribbon */}
@@ -1131,11 +1211,17 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
 
         {/* 3D PHYSICAL BOOK BLOCK WITH DYNAMIC STACKED FORE-EDGES & SPINE GUTTER */}
         <div
-          className="mushaf-perspective relative flex items-stretch justify-center transition-transform duration-200 z-20 max-w-full"
-          style={{
-            transform: `scale(${zoomLevel / 100})`,
-            transformOrigin: 'top center',
-          }}
+          className={`${
+            isFlipping || isDragging ? 'mushaf-perspective ' : ''
+          }relative flex items-stretch justify-center transition-transform duration-200 z-20 max-w-full`}
+          style={
+            zoomLevel !== 100
+              ? {
+                  transform: `scale(${zoomLevel / 100})`,
+                  transformOrigin: 'top center',
+                }
+              : undefined
+          }
         >
           {/* Right Physical Page Stack Fore-Edge (grows thicker as you advance toward page 604) */}
           <div
@@ -1178,21 +1264,14 @@ export const PaperMushafPage: React.FC<PaperMushafPageProps> = ({
                   style={getLeafTransform()}
                 >
                   <div
-                    className={`pointer-events-none absolute inset-0 z-10 ${themeStyles.grainClass}`}
+                    className={`pointer-events-none absolute inset-0 z-[1] ${themeStyles.grainClass}`}
                   />
-                  <div className="relative p-2.5 sm:p-4">
-                    <img
-                      src={getPageImageUrl(currentPage)}
-                      onError={(e) => handleImageError(e, currentPage)}
-                      alt={`مصحف الصفحة ${currentPage}`}
-                      className="w-full h-auto object-contain max-h-[760px] rounded-md pointer-events-none"
-                      style={{
-                        filter: themeStyles.filter,
-                        imageRendering: 'auto',
-                        WebkitFontSmoothing: 'antialiased',
-                        mixBlendMode: themeStyles.isDarkPaper ? 'normal' : 'multiply',
-                      }}
-                      draggable={false}
+                  <div className="relative z-[15] p-2.5 sm:p-4">
+                    <MushafPageCanvas
+                      pageNum={currentPage}
+                      paperColor={themeStyles.paperHex}
+                      inkColor={themeStyles.inkHex}
+                      isDarkPaper={themeStyles.isDarkPaper}
                     />
                   </div>
 

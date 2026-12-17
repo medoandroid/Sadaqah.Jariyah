@@ -34,6 +34,7 @@ import { useAudio } from '../context/AudioContext';
 import { storageService } from '../services/storageService';
 import { userProfileService, UserProfile, UNCLE_NAMES, TargetUncleId } from '../services/userProfileService';
 import { playTasbeehBeadSound, playPeacefulChime } from '../utils/soundEffects';
+import { triggerHaptic } from '../utils/haptics';
 import { prayerTimesService } from '../services/prayerTimesService';
 import { PrayerTimesResult } from '../utils/prayerTimes';
 import { dailyWirdService } from '../services/dailyWirdService';
@@ -173,6 +174,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [wirdData, setWirdData] = useState(() => dailyWirdService.getWirdData());
 
   const toggleTask = (key: 'quran' | 'adhkar' | 'tasbeeh' | 'dua') => {
+    triggerHaptic('selection');
     playTasbeehBeadSound();
     const updated = { ...dailyTasks, [key]: !dailyTasks[key] };
     setDailyTasks(updated);
@@ -180,6 +182,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
     const allDone = Object.values(updated).every(Boolean);
     if (allDone && !Object.values(dailyTasks).every(Boolean)) {
+      triggerHaptic('success');
       playPeacefulChime();
       const res = dailyWirdService.addProgress(1);
       setWirdData(res.data);
@@ -242,6 +245,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, [nowDate, onSelectSurah, setActiveTab]);
 
   const handleQuickDhikr = (phrase: string) => {
+    triggerHaptic('light');
     playTasbeehBeadSound(tasbeehSyncService.getState().activeMaterial);
     tasbeehSyncService.recordQuickExternalTasbeeh(phrase);
     recordDedication('tasbeeh', phrase, 'all', 1, profile.userName || 'مسبح');
@@ -249,6 +253,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   const handleInstantDedicateParty = () => {
+    triggerHaptic('success');
     playTasbeehBeadSound();
     const uncleTitle = UNCLE_NAMES[profile.targetUncleId] || 'عمامنا الأربعة';
     const note = `إهداء ثواب وزيارة بنية (${userProfileService.getConnectionBadge(profile)}) لـ ${uncleTitle}`;
@@ -257,12 +262,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   const handleQuickSwitchParty = (targetId: TargetUncleId) => {
+    triggerHaptic('selection');
     playTasbeehBeadSound();
     userProfileService.setQuickParty(targetId, profile.connectionType || 'friend', profile.kinshipTitle);
     showToast(`تم تحديد الطرف الأقرب: ${UNCLE_NAMES[targetId]}`);
   };
 
   const handleInstantAmeen = () => {
+    triggerHaptic('success');
     playPeacefulChime();
     setAmeenSent(true);
     recordDedication(
@@ -464,8 +471,17 @@ export const HomePage: React.FC<HomePageProps> = ({
     { key: 'family', label: 'الدعاء والوفاء', count: portalCards.filter((c) => c.group === 'family').length },
   ];
 
+  const quickLaunchItems = [
+    { id: 'mushaf', label: 'المصحف المصور', sub: lastMushafPage > 1 ? `ص ${lastMushafPage}` : '٦٠٤ صفحة', icon: BookMarked },
+    { id: 'recitations', label: 'التلاوات', sub: '٢٤٠+ قارئ', icon: Headphones },
+    { id: 'prayer', label: 'مواقيت الصلاة', sub: prayerResult?.nextPrayer?.arabicName || 'الأذان', icon: Clock },
+    { id: 'adhkar', label: 'الأذكار', sub: 'حصن المسلم', icon: CircleDot },
+    { id: 'tasbeeh', label: 'السبحة', sub: `${quickTasbeehCount}`, icon: Disc },
+    { id: 'haramain', label: 'بث الحرمين', sub: 'مباشر ٢٤/٧', icon: Tv, isLive: true },
+  ];
+
   return (
-    <div className="space-y-12 sm:space-y-16 pb-12">
+    <div className="space-y-10 sm:space-y-14 pb-12">
       {/* Floating Apple Liquid Glass Toast */}
       {toastMsg && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 liquid-glass-hud text-stone-100 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 max-w-[92vw] text-center animate-fade-scale">
@@ -475,9 +491,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* =====================================================================
-          1. HERO SECTION — Madinah Sanctuary Backdrop & Apple Liquid Glass
+          1. HERO SANCTUARY — Focused Hierarchy, Immediate Actions & Family Honor
          ===================================================================== */}
-      <section className="relative overflow-hidden pt-6 pb-12 sm:pt-12 sm:pb-16 border-b border-stone-200/70 dark:border-white/10 bg-[#F4F0E6] dark:bg-[#05140E]">
+      <section className="relative overflow-hidden pt-5 pb-10 sm:pt-10 sm:pb-14 border-b border-stone-200/70 dark:border-white/10 bg-[#F4F0E6] dark:bg-[#05140E]">
         {/* Architectural Backdrop */}
         <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
           <img
@@ -488,25 +504,29 @@ export const HomePage: React.FC<HomePageProps> = ({
             className="w-full h-full object-cover object-center opacity-24 dark:opacity-28 scale-[1.02]"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#F8F5EC]/86 via-[#F6F2E8]/82 to-[#F6F4EF] dark:from-[#04120D]/82 dark:via-[#061A13]/84 dark:to-[#050F0B]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,123,21,0.11)_0%,transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(230,186,86,0.1)_0%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(180,123,21,0.12)_0%,transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(230,186,86,0.11)_0%,transparent_60%)]" />
         </div>
 
         <div className="absolute inset-0 opacity-[0.025] dark:opacity-[0.045] pointer-events-none flex items-center justify-center">
-          <Star8Rosette className="w-[560px] h-[560px] text-emerald-950 dark:text-[#E6BA56]" />
+          <Star8Rosette className="w-[540px] h-[540px] text-emerald-950 dark:text-[#E6BA56]" />
         </div>
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          {/* Quick Interactive Glass Command Strip */}
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-6">
+          {/* Top Live Utility Bar (Next Prayer + Search + Reflections) */}
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
             {prayerResult && (
               <button
-                onClick={onOpenPrayerTimes}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full apple-glass-orb text-stone-800 dark:text-stone-100 font-medium cursor-pointer"
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  onOpenPrayerTimes?.();
+                }}
+                className="inline-flex items-center gap-2 px-3.5 min-h-[38px] rounded-full apple-glass-orb text-stone-800 dark:text-[#F5EFE2] font-medium cursor-pointer native-tap"
                 title="اضغط لعرض مواقيت الصلوات اليومية"
               >
                 <Clock className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
                 <span>
-                  الصلاة القادمة:{' '}
+                  القادمة:{' '}
                   <strong className="text-emerald-900 dark:text-[#FCE7A8] tabular-nums">
                     {prayerResult.nextPrayer.arabicName} ({prayerResult.nextPrayer.time})
                   </strong>
@@ -518,20 +538,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
             )}
 
-            {onOpenEgyptianCompanion && (
-              <button
-                onClick={onOpenEgyptianCompanion}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full apple-glass-orb text-stone-800 dark:text-amber-200 font-medium cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
-                <span>خواطر وتذكير</span>
-              </button>
-            )}
-
             {onOpenSearch && (
               <button
-                onClick={onOpenSearch}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 font-medium cursor-pointer"
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  onOpenSearch();
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full apple-glass-orb text-stone-700 dark:text-[#F0E9D8] font-medium cursor-pointer native-tap"
               >
                 <Search className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
                 <span>بحث سريع</span>
@@ -540,106 +554,71 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </kbd>
               </button>
             )}
-          </div>
 
-          <BismillahHeader className="mb-1" />
-
-          {/* Main Display Title */}
-          <div className="space-y-2">
-            <h1 className="font-amiri text-4xl sm:text-6xl lg:text-[68px] font-bold text-[#082B20] dark:text-[#FAF7F0] tracking-tight leading-[1.18]">
-              صَدَقَةٌ جَارِيَة
-            </h1>
-            <p className="font-amiri text-lg sm:text-xl font-bold text-[#9A650E] dark:text-[#E6BA56] tracking-wide">
-              عائلة الشهاوي
-            </p>
-            <div className="h-0.5 w-28 sm:w-36 bg-gradient-to-r from-transparent via-amber-600/75 dark:via-[#E6BA56]/75 to-transparent mx-auto" />
-          </div>
-
-          <p className="font-amiri text-base sm:text-xl text-stone-700 dark:text-stone-200/90 max-w-3xl mx-auto leading-relaxed">
-            المكان ده اتعمل بحب وخلوص نية لوجه الله الكريم، صدقة جارية عن عائلة الشهاوي وأرواح حبايب قلبي عمامي الأربعة ربنا يرحمهم ويجعل قبورهم روضة من رياض الجنة.. يا رب يتقبل منكم ومننا ويجعل كل حرف وتسبيحة نور وبركة:
-          </p>
-
-          {/* Continue Reading Resume Chips */}
-          {(lastReadBookmark || lastMushafPage > 1) && (
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {lastReadBookmark && (
-                <button
-                  onClick={() => {
-                    onSelectSurah(lastReadBookmark.surahNumber);
-                    setActiveTab('quran');
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-950/90 hover:bg-emerald-900 text-stone-100 border border-amber-500/35 text-xs font-bold shadow-sm dmda-tactile-btn cursor-pointer"
-                >
-                  <Bookmark className="w-3.5 h-3.5 text-[#E6BA56] shrink-0" />
-                  <span>
-                    متابعة القراءة: سورة {lastReadBookmark.surahName} (آية {lastReadBookmark.ayahNumber})
-                  </span>
-                  <ArrowLeft className="w-3.5 h-3.5 text-[#E6BA56] shrink-0" />
-                </button>
-              )}
-              {lastMushafPage > 1 && (
-                <button
-                  onClick={() => setActiveTab('mushaf')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full apple-glass-orb text-stone-800 dark:text-amber-200 text-xs font-bold cursor-pointer"
-                >
-                  <BookMarked className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
-                  <span>المصحف الورقي · صفحة {lastMushafPage}</span>
-                  <ArrowLeft className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Four Honored Family Members Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
-            {HONORED_PERSONS.map((person, index) => (
+            {onOpenEgyptianCompanion && (
               <button
-                key={person.id}
                 type="button"
                 onClick={() => {
-                  onSelectPerson(person.id);
-                  setActiveTab('persons');
+                  triggerHaptic('selection');
+                  onOpenEgyptianCompanion();
                 }}
-                className="group relative p-4 sm:p-5 rounded-[24px] dmda-glass-card cursor-pointer text-center flex flex-col items-center justify-between"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full apple-glass-orb text-stone-800 dark:text-[#FCE7A8] font-medium cursor-pointer native-tap"
               >
-                <div className="w-9 h-9 mb-2.5 rounded-2xl bg-amber-500/12 dark:bg-white/[0.08] border border-amber-500/25 flex items-center justify-center text-amber-800 dark:text-[#E6BA56] font-amiri font-bold text-sm group-hover:scale-105 transition-transform">
-                  ٠{index + 1}
-                </div>
-                <h3 className="font-amiri text-lg sm:text-xl font-bold text-stone-900 dark:text-stone-100 group-hover:text-amber-900 dark:group-hover:text-[#FCE7A8] transition-colors">
-                  {person.name}
-                </h3>
-                <div className="text-xs text-amber-800/90 dark:text-[#E6BA56]/90 font-medium mt-1">
-                  {person.relationTitle}
-                </div>
-                <div className="text-[11px] text-stone-600 dark:text-stone-300 font-semibold mt-3 flex items-center justify-center gap-1 group-hover:text-amber-800 dark:group-hover:text-[#FCE7A8] transition-colors">
-                  <span>دعاء خاص وإهداء</span>
-                  <ArrowLeft className="w-3 h-3 transition-transform group-hover:-translate-x-1" />
-                </div>
+                <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+                <span>خواطر وتذكير</span>
               </button>
-            ))}
+            )}
           </div>
 
-          {/* Primary Hero Action Bar */}
+          <BismillahHeader className="mb-0.5" />
+
+          {/* Main Display Title & Warm Intention */}
+          <div className="space-y-2.5 max-w-3xl mx-auto">
+            <h1 className="font-amiri text-4xl sm:text-6xl lg:text-[66px] font-bold text-[#082B20] dark:text-[#FAF7F0] tracking-tight leading-[1.15]">
+              صَدَقَةٌ جَارِيَة
+            </h1>
+            <p className="font-amiri text-lg sm:text-xl font-bold text-[#9A650E] dark:text-[#F3CF7A] tracking-wide">
+              عائلة الشهاوي
+            </p>
+            <div className="h-0.5 w-28 sm:w-36 bg-gradient-to-r from-transparent via-amber-600/75 dark:via-[#E6BA56]/80 to-transparent mx-auto" />
+            <p className="font-amiri text-base sm:text-lg text-stone-700 dark:text-[#E7E2D6] leading-relaxed pt-1">
+              المكان ده اتعمل بحب وخلوص نية لوجه الله الكريم، صدقة جارية عن عائلة الشهاوي وأرواح حبايب قلبي عمامي الأربعة ربنا يرحمهم ويجعل قبورهم روضة من رياض الجنة.. يا رب يتقبل منكم ومننا ويجعل كل حرف وتسبيحة نور وبركة:
+            </p>
+          </div>
+
+          {/* Primary Sanctuary Action Bar (Above the Fold!) */}
           <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
             <button
-              onClick={() => setActiveTab('quran')}
-              className="px-6 py-3 rounded-full dmda-gold-gradient dmda-tactile-btn text-white font-amiri text-base sm:text-lg font-bold shadow-[0_10px_24px_-6px_rgba(162,107,13,0.48)] border border-amber-300/40 cursor-pointer flex items-center gap-2 whitespace-nowrap"
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setActiveTab('quran');
+              }}
+              className="px-6 min-h-[48px] rounded-full dmda-gold-gradient dmda-tactile-btn native-tap text-white font-amiri text-base sm:text-lg font-bold shadow-[0_12px_26px_-6px_rgba(162,107,13,0.52)] border border-amber-300/40 cursor-pointer flex items-center gap-2 whitespace-nowrap"
             >
               <BookOpen className="w-4.5 h-4.5 text-amber-100 shrink-0" />
-              <span>القرآن الكريم والتلاوة</span>
+              <span>القرآن الكريم والمصحف</span>
             </button>
 
             <button
-              onClick={() => setActiveTab('mushaf')}
-              className="px-6 py-3 rounded-full apple-glass-orb text-stone-900 dark:text-[#FCE7A8] font-amiri text-base sm:text-lg font-bold cursor-pointer flex items-center gap-2 whitespace-nowrap"
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setActiveTab('recitations');
+              }}
+              className="px-5 min-h-[48px] rounded-full apple-glass-orb native-tap text-stone-900 dark:text-[#FCE7A8] font-amiri text-base sm:text-lg font-bold cursor-pointer flex items-center gap-2 whitespace-nowrap"
             >
-              <BookMarked className="w-4.5 h-4.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
-              <span>المصحف الورقي</span>
+              <Headphones className="w-4.5 h-4.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+              <span>التلاوات الخاشعة</span>
             </button>
 
             <button
-              onClick={() => setActiveTab('haramain')}
-              className="px-6 py-3 rounded-full bg-emerald-950 hover:bg-emerald-900 text-white font-amiri text-base sm:text-lg font-bold shadow-md dmda-tactile-btn border border-white/15 cursor-pointer flex items-center gap-2 whitespace-nowrap"
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setActiveTab('haramain');
+              }}
+              className="px-5 min-h-[48px] rounded-full bg-emerald-950 hover:bg-emerald-900 text-white font-amiri text-base sm:text-lg font-bold shadow-md dmda-tactile-btn native-tap border border-white/15 cursor-pointer flex items-center gap-2 whitespace-nowrap"
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
@@ -649,37 +628,147 @@ export const HomePage: React.FC<HomePageProps> = ({
             </button>
           </div>
 
-          {/* Context-Aware Time & Day Spiritual Banner (Fixed responsive stacking on mobile) */}
-          {spiritualRecommendation && (
-            <div className="max-w-3xl mx-auto p-4 sm:p-4.5 rounded-[24px] liquid-glass-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-right">
-              <div className="flex items-start sm:items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-800 dark:text-[#E6BA56] flex items-center justify-center shrink-0">
-                  <spiritualRecommendation.icon className="w-4.5 h-4.5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-amber-900 dark:text-[#E6BA56]">
-                    {spiritualRecommendation.title}
-                  </div>
-                  <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed mt-0.5">
-                    {spiritualRecommendation.desc}
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={spiritualRecommendation.onClick}
-                className="w-full sm:w-auto px-4 py-2 rounded-full dmda-gold-gradient text-white text-xs font-bold shrink-0 transition-all cursor-pointer shadow-xs dmda-tactile-btn whitespace-nowrap"
-              >
-                {spiritualRecommendation.actionText}
-              </button>
+          {/* Continue Reading Resume Chips */}
+          {(lastReadBookmark || lastMushafPage > 1) && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {lastReadBookmark && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    onSelectSurah(lastReadBookmark.surahNumber);
+                    setActiveTab('quran');
+                  }}
+                  className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full bg-emerald-950/90 hover:bg-emerald-900 text-stone-100 border border-amber-500/35 text-xs font-bold shadow-xs native-tap cursor-pointer"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-[#E6BA56] shrink-0" />
+                  <span>
+                    متابعة التلاوة: سورة {lastReadBookmark.surahName} (آية {lastReadBookmark.ayahNumber})
+                  </span>
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#E6BA56] shrink-0" />
+                </button>
+              )}
+              {lastMushafPage > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setActiveTab('mushaf');
+                  }}
+                  className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full apple-glass-orb text-stone-800 dark:text-[#FCE7A8] text-xs font-bold native-tap cursor-pointer"
+                >
+                  <BookMarked className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+                  <span>المصحف المصور · ص {lastMushafPage}</span>
+                  <ArrowLeft className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+                </button>
+              )}
             </div>
           )}
+
+          {/* Four Honored Family Members Memorial Grid (Compact 2x2 Mobile / 4-Col Desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 pt-2">
+            {HONORED_PERSONS.map((person, index) => (
+              <button
+                key={person.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  onSelectPerson(person.id);
+                  setActiveTab('persons');
+                }}
+                className="group relative p-3.5 sm:p-5 rounded-[22px] dmda-glass-card native-tap cursor-pointer text-center flex flex-col items-center justify-between"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 mb-2 rounded-xl bg-amber-500/12 dark:bg-[#E6BA56]/12 border border-amber-500/25 dark:border-[#E6BA56]/30 flex items-center justify-center text-amber-800 dark:text-[#F5D37B] font-amiri font-bold text-xs sm:text-sm group-hover:scale-105 transition-transform">
+                  ٠{index + 1}
+                </div>
+                <h3 className="font-amiri text-base sm:text-xl font-bold text-stone-900 dark:text-[#FAF6EC] group-hover:text-amber-900 dark:group-hover:text-[#FCE7A8] transition-colors leading-snug">
+                  {person.name}
+                </h3>
+                <div className="text-[11px] sm:text-xs text-amber-800/90 dark:text-[#E6BA56]/90 font-medium mt-0.5 line-clamp-1">
+                  {person.relationTitle}
+                </div>
+                <div className="text-[11px] text-stone-600 dark:text-stone-300 font-semibold mt-2.5 flex items-center justify-center gap-1 group-hover:text-amber-800 dark:group-hover:text-[#FCE7A8] transition-colors">
+                  <span>دعاء وإهداء</span>
+                  <ArrowLeft className="w-3 h-3 transition-transform group-hover:-translate-x-1" />
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* =====================================================================
-          2. UNIFIED DAILY SPIRITUAL DASHBOARD (2-Column Balanced Grid)
+          1.5 NATIVE APP QUICK-ACCESS DOCK (6 Daily Worship Shortcuts)
          ===================================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-6">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3">
+          {quickLaunchItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setActiveTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="group p-3 sm:p-3.5 rounded-[22px] dmda-glass-card native-tap cursor-pointer flex flex-col items-center justify-center text-center gap-1.5 min-h-[86px]"
+              >
+                <div className="relative w-10 h-10 rounded-2xl bg-amber-500/12 dark:bg-white/[0.08] border border-amber-500/20 dark:border-white/12 text-amber-800 dark:text-[#F5D37B] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Icon className="w-5 h-5 stroke-[1.9]" />
+                  {item.isLive && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 ring-2 ring-white dark:ring-[#071510]" />
+                    </span>
+                  )}
+                </div>
+                <span className="font-amiri text-sm font-bold text-stone-900 dark:text-[#FAF6EC] leading-tight">
+                  {item.label}
+                </span>
+                <span className="text-[10px] font-semibold text-stone-500 dark:text-stone-400 tabular-nums truncate max-w-full">
+                  {item.sub}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* =====================================================================
+          2. UNIFIED DAILY SPIRITUAL DASHBOARD (Time-Aware Banner + Wird + Dhikr)
+         ===================================================================== */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        {/* Context-Aware Time & Day Spiritual Banner */}
+        {spiritualRecommendation && (
+          <div className="p-4 sm:p-5 rounded-[26px] liquid-glass-panel flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 text-right border-amber-500/25">
+            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-[#E6BA56]/15 border border-amber-500/25 text-amber-800 dark:text-[#F5D37B] flex items-center justify-center shrink-0">
+                <spiritualRecommendation.icon className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-amber-900 dark:text-[#F5D37B]">
+                  {spiritualRecommendation.title}
+                </div>
+                <div className="text-xs sm:text-sm text-stone-700 dark:text-[#E5DFD3] leading-relaxed mt-0.5">
+                  {spiritualRecommendation.desc}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                spiritualRecommendation.onClick();
+              }}
+              className="w-full sm:w-auto px-5 min-h-[42px] rounded-full dmda-gold-gradient text-white text-xs font-bold shrink-0 transition-all cursor-pointer shadow-xs dmda-tactile-btn native-tap whitespace-nowrap"
+            >
+              {spiritualRecommendation.actionText}
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Daily Wird Tracker (7 Cols) */}
           <div className="lg:col-span-7 p-5 sm:p-6 rounded-[28px] liquid-glass-panel text-right flex flex-col justify-between gap-5">
@@ -911,8 +1000,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        {/* Clean Uniform Responsive Grid (Zero orphan holes at sm, md, lg) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        {/* Clean Uniform Responsive Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
           {visiblePortals.map((card) => {
             const Icon = card.icon;
             return (
@@ -920,6 +1009,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={card.id}
                 type="button"
                 onClick={() => {
+                  triggerHaptic('selection');
                   if (card.id === 'backup') {
                     onOpenBackup?.();
                   } else if (card.id === 'companion') {
@@ -929,14 +1019,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }
                 }}
-                className="group relative p-5 sm:p-6 rounded-[26px] dmda-glass-card cursor-pointer text-right flex flex-col justify-between transition-all duration-200"
+                className="group relative p-5 sm:p-6 rounded-[26px] dmda-glass-card native-tap cursor-pointer text-right flex flex-col justify-between transition-all duration-200"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <div className="w-11 h-11 rounded-2xl bg-amber-500/12 dark:bg-white/[0.07] border border-amber-500/20 dark:border-white/10 text-amber-800 dark:text-[#E6BA56] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                  <div className="flex items-center justify-between gap-2 mb-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-amber-500/12 dark:bg-[#E6BA56]/12 border border-amber-500/20 dark:border-[#E6BA56]/25 text-amber-800 dark:text-[#F5D37B] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                       <Icon className="w-5 h-5 stroke-[1.9]" />
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 font-medium">
+                    <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-300 font-medium">
                       {card.isLive && (
                         <span className="relative flex h-2 w-2 shrink-0">
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
@@ -947,16 +1037,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </div>
                   </div>
 
-                  <h3 className="font-amiri text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 group-hover:text-emerald-900 dark:group-hover:text-[#FCE7A8] transition-colors mb-1.5">
+                  <h3 className="font-amiri text-xl sm:text-2xl font-bold text-stone-900 dark:text-[#FAF6EC] group-hover:text-emerald-900 dark:group-hover:text-[#FCE7A8] transition-colors mb-1.5">
                     {card.title}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed mb-5">
+                  <p className="text-xs sm:text-sm text-stone-600 dark:text-[#D5DFDA] leading-relaxed mb-4">
                     {card.subtitle}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-3.5 border-t border-stone-200/70 dark:border-white/10 text-xs font-bold text-amber-800 dark:text-[#E6BA56] group-hover:text-emerald-900 dark:group-hover:text-[#FCE7A8]">
+                <div className="flex items-center justify-between pt-3 border-t border-stone-200/70 dark:border-white/10 text-xs font-bold text-amber-800 dark:text-[#F5D37B] group-hover:text-emerald-900 dark:group-hover:text-[#FCE7A8]">
                   <span>{card.actionText}</span>
                   <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
                 </div>

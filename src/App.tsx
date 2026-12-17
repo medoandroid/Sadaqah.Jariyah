@@ -45,7 +45,6 @@ const TasbeehPage = lazy(() => import('./pages/TasbeehPage').then(m => ({ defaul
 const PersonsPage = lazy(() => import('./pages/PersonsPage').then(m => ({ default: m.PersonsPage })));
 const DedicationsPage = lazy(() => import('./pages/DedicationsPage').then(m => ({ default: m.DedicationsPage })));
 const KhatmahPage = lazy(() => import('./pages/KhatmahPage').then(m => ({ default: m.KhatmahPage })));
-const PaperMushafPage = lazy(() => import('./pages/PaperMushafPage').then(m => ({ default: m.PaperMushafPage })));
 const AsmaAlHusnaPage = lazy(() => import('./pages/AsmaAlHusnaPage').then(m => ({ default: m.AsmaAlHusnaPage })));
 const RuqyahPage = lazy(() => import('./pages/RuqyahPage').then(m => ({ default: m.RuqyahPage })));
 const HadithPage = lazy(() => import('./pages/HadithPage').then(m => ({ default: m.HadithPage })));
@@ -78,10 +77,25 @@ function AppContent() {
 
   const [initialState] = useState(() => userStateService.getInitialState());
 
-  const [activeTab, setActiveTab] = useState<string>(initialState.activeTab);
+  const [activeTab, setActiveTab] = useState<string>(() =>
+    initialState.activeTab === 'mushaf' ? 'quran' : initialState.activeTab
+  );
+  const [quranSubMode, setQuranSubMode] = useState<'text' | 'mushaf'>(() =>
+    initialState.activeTab === 'mushaf' ? 'mushaf' : (storageService.getString('quran_sub_mode', 'text') === 'mushaf' ? 'mushaf' : 'text')
+  );
   const [selectedSurahNumber, setSelectedSurahNumber] = useState<number>(initialState.selectedSurahNumber);
   const [selectedMushafPage, setSelectedMushafPage] = useState<number>(initialState.selectedMushafPage);
   const [selectedPersonId, setSelectedPersonId] = useState<string>(initialState.selectedPersonId);
+
+  const handleSetActiveTab = (tabId: string) => {
+    if (tabId === 'mushaf') {
+      setQuranSubMode('mushaf');
+      storageService.setString('quran_sub_mode', 'mushaf');
+      setActiveTab('quran');
+      return;
+    }
+    setActiveTab(tabId);
+  };
   
   // Modals state
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
@@ -276,12 +290,16 @@ function AppContent() {
 
   const handleSelectSurah = (surahNumber: number) => {
     setSelectedSurahNumber(surahNumber);
+    setQuranSubMode('text');
+    storageService.setString('quran_sub_mode', 'text');
     setActiveTab('quran');
   };
 
   const handleOpenMushafPage = (pageNumber: number) => {
     setSelectedMushafPage(pageNumber);
-    setActiveTab('mushaf');
+    setQuranSubMode('mushaf');
+    storageService.setString('quran_sub_mode', 'mushaf');
+    setActiveTab('quran');
   };
 
   const handleSelectPerson = (personId: string) => {
@@ -315,8 +333,8 @@ function AppContent() {
 
       {/* Floating Apple Liquid Glass Navigation Bar */}
       <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        activeTab={activeTab === 'quran' && quranSubMode === 'mushaf' ? 'mushaf' : activeTab}
+        setActiveTab={handleSetActiveTab}
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenDedication={() => handleOpenDedication('all', 'dua')}
         onOpenProfile={() => setIsProfileOpen(true)}
@@ -326,15 +344,16 @@ function AppContent() {
         onOpenBackup={() => setIsBackupOpen(true)}
       />
 
-      {/* Main Body Content with Dynamic Padding when Player is Active */}
+      {/* Main Body Content with Dynamic Padding & Native Smooth View Transition */}
       <main
-        className={`flex-1 w-full pt-3 sm:pt-5 transition-all duration-300 ${
+        className={`flex-1 w-full pt-2.5 sm:pt-5 transition-all duration-300 ${
           isAudioActive ? 'pb-48 lg:pb-32' : 'pb-28 lg:pb-12'
         }`}
       >
+        <div key={activeTab} className="animate-native-view">
         {activeTab === 'home' && (
           <HomePage
-            setActiveTab={setActiveTab}
+            setActiveTab={handleSetActiveTab}
             onOpenDedication={() => handleOpenDedication('all', 'dua')}
             onSelectPerson={handleSelectPerson}
             onSelectSurah={handleSelectSurah}
@@ -347,18 +366,14 @@ function AppContent() {
         )}
 
         <Suspense fallback={<PageLoadingFallback />}>
-          {activeTab === 'quran' && (
+          {(activeTab === 'quran' || activeTab === 'mushaf') && (
             <QuranPage
               initialSurahNumber={selectedSurahNumber}
+              initialSubMode={activeTab === 'mushaf' ? 'mushaf' : quranSubMode}
+              initialMushafPage={selectedMushafPage}
+              onSubModeChange={(mode) => setQuranSubMode(mode)}
               onOpenDedicationForSurah={(surahName) => handleOpenDedication('all', 'surah')}
               onOpenMushafPage={handleOpenMushafPage}
-            />
-          )}
-
-          {activeTab === 'mushaf' && (
-            <PaperMushafPage
-              initialPage={selectedMushafPage}
-              onOpenDedication={() => handleOpenDedication('all', 'surah')}
             />
           )}
 
@@ -444,6 +459,7 @@ function AppContent() {
             <HaramainLivePage />
           )}
         </Suspense>
+        </div>
       </main>
 
       {/* Floating Quranic Liquid Glass Player Island */}
@@ -454,8 +470,9 @@ function AppContent() {
 
       {/* Mobile Bottom Thumb Navigation */}
       <MobileBottomNav
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        activeTab={activeTab === 'quran' && quranSubMode === 'mushaf' ? 'mushaf' : activeTab}
+        setActiveTab={handleSetActiveTab}
+        onOpenNotifications={(tab) => openNotificationsHub(tab || 'permissions')}
       />
 
       {/* Global Search Modal */}
@@ -464,7 +481,7 @@ function AppContent() {
         onClose={() => setIsSearchOpen(false)}
         onSelectSurah={handleSelectSurah}
         onNavigateTab={(tab) => {
-          setActiveTab(tab);
+          handleSetActiveTab(tab);
           setIsSearchOpen(false);
         }}
       />
@@ -510,7 +527,7 @@ function AppContent() {
         isOpen={isEgyptianCompanionOpen}
         onClose={() => setIsEgyptianCompanionOpen(false)}
         onNavigateTab={(tab, extra) => {
-          setActiveTab(tab);
+          handleSetActiveTab(tab);
           if (extra?.surahNumber) {
             setSelectedSurahNumber(extra.surahNumber);
           }
@@ -548,7 +565,7 @@ function AppContent() {
 
       {/* Site Footer */}
       <Footer
-        setActiveTab={setActiveTab}
+        setActiveTab={handleSetActiveTab}
         onOpenDedication={() => handleOpenDedication('all', 'dua')}
         onOpenPrayerTimes={() => setIsPrayerTimesOpen(true)}
         onOpenBackup={() => setIsBackupOpen(true)}

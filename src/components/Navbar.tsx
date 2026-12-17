@@ -107,11 +107,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     setIsMoreOpen(false);
   };
 
-  // Clean 5-item primary segmented rail so nothing ever cramps on 1024px–1440px screens
+  // Clean 5-item primary segmented rail aligned with mobile bottom dock
   const primaryLinks = [
     { id: 'home', label: 'الرئيسية', icon: Home },
     { id: 'quran', label: 'القرآن', icon: BookOpen },
-    { id: 'mushaf', label: 'المصحف', icon: BookMarked },
+    { id: 'recitations', label: 'التلاوات', icon: Headphones },
     { id: 'adhkar', label: 'الأذكار', icon: Moon },
     { id: 'prayer', label: 'المواقيت', icon: Clock },
   ];
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     {
       title: 'القرآن والبث المباشر',
       items: [
-        { id: 'recitations', label: 'التلاوات الخاشعة', desc: 'كبار القراء وقوائم الاستماع', icon: Headphones },
+        { id: 'mushaf', label: 'المصحف المصور (الورقي)', desc: 'مصحف المدينة بـ ٦٠٤ صفحة وتقليب واقعي', icon: BookMarked },
         { id: 'khatmah', label: 'ختمة القرآن', desc: '٣٠ جزءاً مهداة ومتتابعة', icon: Award },
         { id: 'haramain', label: 'بث الحرمين المباشر', desc: 'مكة والمدينة بث حي ٢٤/٧', icon: Tv, isLive: true },
         { id: 'tasbeeh', label: 'السبحة الإلكترونية', desc: 'عداد تفاعلي وأذكار يومية', icon: Disc },
@@ -193,7 +193,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               {primaryLinks.map((link) => {
                 const Icon = link.icon;
-                const isActive = activeTab === link.id;
+                const isActive =
+                  activeTab === link.id || (link.id === 'quran' && activeTab === 'mushaf');
                 return (
                   <button
                     key={link.id}

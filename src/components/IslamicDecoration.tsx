@@ -21,10 +21,23 @@ export const ArabesqueDivider: React.FC<{ className?: string }> = ({ className =
   </div>
 );
 
-export const BismillahHeader: React.FC<{ className?: string }> = ({ className = 'my-6' }) => (
+export const BismillahHeader: React.FC<{ className?: string; isDarkSurface?: boolean }> = ({
+  className = 'my-6',
+  isDarkSurface = false,
+}) => (
   <div className={`text-center ${className}`}>
-    <div className="inline-block px-8 py-3 rounded-full border border-amber-800/20 bg-amber-50/60 dark:bg-stone-900/60 shadow-xs backdrop-blur-xs">
-      <span className="font-amiri text-2xl md:text-3xl text-stone-800 dark:text-amber-100 tracking-wide select-none">
+    <div
+      className={`inline-block px-8 py-3 rounded-full border shadow-xs backdrop-blur-xs ${
+        isDarkSurface
+          ? 'border-amber-400/30 bg-[#0F241B]/85'
+          : 'border-amber-800/20 dark:border-amber-400/30 bg-amber-50/70 dark:bg-[#0F241B]/85'
+      }`}
+    >
+      <span
+        className={`font-amiri text-2xl md:text-3xl tracking-wide select-none ${
+          isDarkSurface ? 'text-[#FAF5E8]' : 'text-stone-900 dark:text-[#FAF5E8]'
+        }`}
+      >
         بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
       </span>
     </div>
@@ -36,12 +49,24 @@ export const toArabicDigits = (num: number) => {
   return String(num).replace(/[0-9]/g, (d) => digits[parseInt(d, 10)]);
 };
 
-export const AyahEndMarker: React.FC<{ number: number; className?: string }> = ({ number, className = '' }) => (
+export const AyahEndMarker: React.FC<{
+  number: number;
+  className?: string;
+  isDarkSurface?: boolean;
+}> = ({ number, className = '', isDarkSurface = false }) => (
   <span className={`inline-flex items-center justify-center mx-1 select-none align-middle ${className}`}>
-    <span className="relative inline-flex items-center justify-center w-7 h-7 text-amber-800 dark:text-amber-400 font-amiri text-xs font-bold leading-none">
+    <span
+      className={`relative inline-flex items-center justify-center w-7 h-7 font-amiri text-xs font-bold leading-none ${
+        isDarkSurface ? 'text-[#F6D379]' : 'text-amber-800 dark:text-[#F6D379]'
+      }`}
+    >
       <svg
         viewBox="0 0 40 40"
-        className="absolute inset-0 w-full h-full fill-amber-500/10 stroke-amber-700/70 dark:stroke-amber-400/80"
+        className={`absolute inset-0 w-full h-full ${
+          isDarkSurface
+            ? 'fill-amber-400/15 stroke-[#E6BA56]/85'
+            : 'fill-amber-500/10 dark:fill-amber-400/15 stroke-amber-700/75 dark:stroke-[#E6BA56]/85'
+        }`}
         strokeWidth="1.6"
       >
         <circle cx="20" cy="20" r="15" />

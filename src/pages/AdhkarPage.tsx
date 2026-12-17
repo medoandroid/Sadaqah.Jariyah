@@ -31,6 +31,7 @@ import { notificationService } from '../services/notificationService';
 import { NotificationSettingsModal } from '../components/NotificationSettingsModal';
 import { Star8Rosette, ArabesqueDivider } from '../components/IslamicDecoration';
 import { playTasbeehBeadSound, playPeacefulChime } from '../utils/soundEffects';
+import { triggerHaptic } from '../utils/haptics';
 import { Move, Bell } from 'lucide-react';
 
 interface AdhkarPageProps {
@@ -248,14 +249,15 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
             <button
               type="button"
               onClick={() => {
+                triggerHaptic('selection');
                 const next = floatingSebhaService.toggle();
                 setIsFloatingActive(next);
                 showToast(next ? 'تم تفعيل السبحة العائمة' : 'تم إغلاق السبحة العائمة');
               }}
-              className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-1.5 font-bold transition-all cursor-pointer shadow-xs ${
+              className={`px-3.5 min-h-[40px] rounded-full flex items-center gap-1.5 font-bold transition-all cursor-pointer native-tap ${
                 isFloatingActive
-                  ? 'dmda-gold-gradient text-white border-amber-600 shadow-md'
-                  : 'bg-white/80 dark:bg-white/6 border-amber-500/30 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-white/10'
+                  ? 'dmda-gold-gradient text-white shadow-md'
+                  : 'apple-glass-orb text-amber-900 dark:text-[#FCE7A8]'
               }`}
             >
               <Move className="w-3.5 h-3.5" />
@@ -264,26 +266,30 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
 
             <button
               type="button"
-              onClick={() => setShowNotificationModal(true)}
-              className="px-3.5 py-1.5 rounded-xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#0F271E] text-stone-700 dark:text-stone-200 hover:text-amber-900 dark:hover:text-amber-300 hover:border-amber-400 flex items-center gap-1.5 font-semibold transition cursor-pointer shadow-xs"
+              onClick={() => {
+                triggerHaptic('selection');
+                setShowNotificationModal(true);
+              }}
+              className="px-3.5 min-h-[40px] rounded-full apple-glass-orb text-stone-700 dark:text-[#F5EFE2] hover:text-amber-900 dark:hover:text-[#FCE7A8] flex items-center gap-1.5 font-semibold cursor-pointer native-tap"
             >
-              <Bell className="w-3.5 h-3.5 text-amber-500" />
+              <Bell className="w-3.5 h-3.5 text-amber-600 dark:text-[#E6BA56]" />
               <span>تنبيهات الأذكار</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
+                triggerHaptic('selection');
                 setSoundEnabled((prev) => {
                   const next = !prev;
                   showToast(next ? 'تم تفعيل صوت التسبيح الهادئ' : 'تم كتم صوت التسبيح');
                   return next;
                 });
               }}
-              className={`px-3 py-1.5 rounded-xl border flex items-center gap-1.5 font-semibold transition cursor-pointer shadow-xs ${
+              className={`px-3.5 min-h-[40px] rounded-full flex items-center gap-1.5 font-semibold transition cursor-pointer native-tap ${
                 soundEnabled
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/50 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-white dark:bg-[#0F271E] border-stone-200 dark:border-amber-500/20 text-stone-500 dark:text-stone-400'
+                  ? 'bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300'
+                  : 'apple-glass-orb text-stone-500 dark:text-stone-400'
               }`}
               title={soundEnabled ? 'كتم صوت العداد' : 'تفعيل صوت العداد'}
             >
@@ -291,22 +297,28 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
               <span>{soundEnabled ? 'صوت العداد' : 'صامت'}</span>
             </button>
 
-            <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#0F271E] shadow-xs">
+            <div className="inline-flex items-center gap-1 px-2 min-h-[40px] rounded-full liquid-glass-track">
               <button
                 type="button"
-                onClick={() => setAdhkarFontSize((s) => Math.max(16, s - 2))}
-                className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-[#16362A] text-stone-600 dark:text-stone-300 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setAdhkarFontSize((s) => Math.max(16, s - 2));
+                }}
+                className="p-1.5 rounded-full hover:bg-white/70 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer"
                 title="تصغير الخط"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-mono font-bold text-amber-800 dark:text-amber-300 px-1.5">
+              <span className="text-[11px] font-mono font-bold text-amber-800 dark:text-[#F5D37B] px-1.5 tabular-nums">
                 {adhkarFontSize}
               </span>
               <button
                 type="button"
-                onClick={() => setAdhkarFontSize((s) => Math.min(34, s + 2))}
-                className="p-1 rounded-lg hover:bg-stone-100 dark:hover:bg-[#16362A] text-stone-600 dark:text-stone-300 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setAdhkarFontSize((s) => Math.min(34, s + 2));
+                }}
+                className="p-1.5 rounded-full hover:bg-white/70 dark:hover:bg-white/10 text-stone-600 dark:text-stone-300 cursor-pointer"
                 title="تكبير الخط"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -314,33 +326,38 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
             </div>
           </div>
 
-          {/* Section Switcher Tabs */}
-          <div className="inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-stone-100/80 dark:bg-[#0F271E] border border-stone-200 dark:border-amber-500/20 mt-2">
+          {/* Apple Liquid Glass Section Switcher Tabs */}
+          <div className="inline-flex flex-wrap items-center justify-center gap-1 p-1.5 rounded-2xl liquid-glass-track mt-2">
             <button
-              onClick={() => setMainView('hisn')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setMainView('hisn');
+              }}
+              className={`flex items-center gap-2 px-4 sm:px-5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer native-tap ${
                 mainView === 'hisn'
-                  ? 'bg-emerald-800 dark:bg-amber-600 text-white dark:text-stone-950 shadow-md'
+                  ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
                   : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
-              <ShieldCheck className={`w-4 h-4 ${mainView === 'hisn' ? 'text-amber-300 dark:text-stone-950' : 'text-amber-500'}`} />
+              <ShieldCheck className={`w-4 h-4 ${mainView === 'hisn' ? 'text-amber-700 dark:text-[#E6BA56]' : 'text-amber-600/80'}`} />
               <span>موسوعة حصن المسلم</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400 text-stone-950 font-sans font-bold">
-                شامل
-              </span>
             </button>
 
             <button
-              onClick={() => setMainView('daily')}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              type="button"
+              onClick={() => {
+                triggerHaptic('selection');
+                setMainView('daily');
+              }}
+              className={`flex items-center gap-2 px-4 sm:px-5 min-h-[42px] rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer native-tap ${
                 mainView === 'daily'
-                  ? 'bg-emerald-800 dark:bg-amber-600 text-white dark:text-stone-950 shadow-md'
+                  ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
                   : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
-              <Sun className={`w-4 h-4 ${mainView === 'daily' ? 'text-amber-300 dark:text-stone-950' : 'text-amber-500'}`} />
-              <span>أذكار اليوم والليلة (الصباح والمساء)</span>
+              <Sun className={`w-4 h-4 ${mainView === 'daily' ? 'text-amber-700 dark:text-[#E6BA56]' : 'text-amber-600/80'}`} />
+              <span>أذكار الصباح والمساء واليوم</span>
             </button>
           </div>
         </div>
@@ -364,7 +381,7 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
                 value={hisnSearch}
                 onChange={(e) => setHisnSearch(e.target.value)}
                 placeholder="ابحث في أدعية حصن المسلم: السفر، المطر، الوضوء، الكرب، المقابر، الطعام..."
-                className="w-full pr-10 pl-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-stone-100"
+                className="w-full pr-10 pl-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-[#FAF6EC]"
               />
             </div>
 
@@ -373,11 +390,15 @@ export const AdhkarPage: React.FC<AdhkarPageProps> = ({ onOpenDedication }) => {
               {HISN_CATEGORIES.map((cat) => (
                 <button
                   key={cat}
-                  onClick={() => setHisnCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setHisnCategory(cat);
+                  }}
+                  className={`px-3.5 min-h-[38px] rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer native-tap ${
                     hisnCategory === cat
-                      ? 'bg-emerald-800 dark:bg-amber-600 text-white dark:text-stone-950 shadow-xs font-bold'
-                      : 'bg-stone-100/80 dark:bg-white/6 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-200/70 dark:hover:bg-white/12'
+                      ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8] font-bold'
+                      : 'bg-white/60 dark:bg-white/[0.05] border border-stone-200/70 dark:border-white/10 text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
                   {cat}

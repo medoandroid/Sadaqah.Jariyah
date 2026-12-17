@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Home,
   BookOpen,
@@ -19,18 +19,28 @@ import {
   Tv,
   Sun,
   Eye,
-  ArrowUpLeft
+  ArrowUpLeft,
+  Bell
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { metricsService, ProjectMetrics } from '../services/metricsService';
+import { triggerHaptic } from '../utils/haptics';
+import type { NotificationsHubTab } from './NotificationSettingsModal';
 
 interface MobileBottomNavProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onOpenNotifications?: (tab?: NotificationsHubTab) => void;
 }
 
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, setActiveTab }) => {
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  activeTab,
+  setActiveTab,
+  onOpenNotifications,
+}) => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const dragStartYRef = useRef<number | null>(null);
   const { isDarkMode, toggleDarkMode } = useTheme();
   const [metrics, setMetrics] = useState<ProjectMetrics>(() => metricsService.getMetrics());
 
@@ -40,7 +50,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
 
   // Lock body scroll and listen for Escape while the sheet is open
   useEffect(() => {
-    if (!isMoreOpen) return;
+    if (!isMoreOpen) {
+      setSheetDragY(0);
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -54,11 +67,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
     };
   }, [isMoreOpen]);
 
-  // Spacious 4 core tabs + 1 "الأقسام" tab = 5 comfortable touch targets
+  // Native 5-tab thumb dock: Home | Quran (includes Text + Paper Mushaf) | Recitations | Tasbeeh | Sections
   const mainTabs = [
     { id: 'home', label: 'الرئيسية', icon: Home },
     { id: 'quran', label: 'القرآن', icon: BookOpen },
-    { id: 'mushaf', label: 'المصحف', icon: BookMarked },
+    { id: 'recitations', label: 'التلاوات', icon: Headphones },
     { id: 'tasbeeh', label: 'السبحة', icon: Disc },
   ];
 
@@ -67,7 +80,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
     {
       title: 'القرآن والعبادات اليومية',
       items: [
-        { id: 'recitations', label: 'التلاوات الخاشعة', icon: Headphones, desc: 'كبار القراء والقوائم' },
+        { id: 'mushaf', label: 'المصحف المصور', icon: BookMarked, desc: 'مصحف المدينة الورقي' },
         { id: 'khatmah', label: 'الختمة القرآنية', icon: Award, desc: '٣٠ جزءاً مهداة' },
         { id: 'prayer', label: 'مواقيت الصلاة', icon: Clock, desc: 'الأذان واتجاه القبلة' },
         { id: 'adhkar', label: 'أذكار المسلم', icon: Moon, desc: 'حصن المسلم اليومي' },
@@ -95,17 +108,45 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
 
   const isMoreActive =
     activeTab === 'haramain' ||
-    groupedMoreTabs.some((g) => g.items.some((t) => t.id === activeTab));
+    groupedMoreTabs.some((g) => g.items.some((t) => t.id !== 'mushaf' && t.id === activeTab));
 
   const handleSelectTab = (tabId: string) => {
-    setActiveTab(tabId);
+    triggerHaptic('selection');
     setIsMoreOpen(false);
+    if (tabId === activeTab || (tabId === 'quran' && activeTab === 'mushaf')) {
+      setActiveTab(tabId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Native swipe-down-to-dismiss handlers for the bottom sheet grabber
+  const handleSheetTouchStart = (e: React.TouchEvent) => {
+    dragStartYRef.current = e.touches[0].clientY;
+  };
+
+  const handleSheetTouchMove = (e: React.TouchEvent) => {
+    if (dragStartYRef.current === null) return;
+    const deltaY = e.touches[0].clientY - dragStartYRef.current;
+    if (deltaY > 0) {
+      setSheetDragY(Math.min(260, deltaY));
+    }
+  };
+
+  const handleSheetTouchEnd = () => {
+    if (sheetDragY > 75) {
+      triggerHaptic('light');
+      setIsMoreOpen(false);
+    }
+    setSheetDragY(0);
+    dragStartYRef.current = null;
   };
 
   return (
     <>
-      {/* Apple Liquid Glass Sections Bottom Sheet (Flex-bounded, zero clipping, zero text crush) */}
+      {/* Native Apple Liquid Glass Sections Bottom Sheet */}
       {isMoreOpen && (
         <div
           className="lg:hidden fixed inset-0 z-50 bg-[#030D09]/70 backdrop-blur-md flex items-end justify-center p-2.5 sm:p-4"
@@ -116,28 +157,54 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
           dir="rtl"
         >
           <div
-            className="w-full max-w-md max-h-[84dvh] flex flex-col overflow-hidden liquid-glass-panel rounded-[28px] text-right animate-fade-scale"
+            className="w-full max-w-md max-h-[85dvh] flex flex-col overflow-hidden liquid-glass-panel rounded-[28px] text-right animate-fade-scale transition-transform duration-150"
+            style={{
+              transform: sheetDragY > 0 ? `translate3d(0, ${sheetDragY}px, 0)` : undefined,
+            }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Fixed Top Drag Handle & Header */}
-            <div className="shrink-0 px-4 pt-3 pb-3.5 border-b border-stone-200/75 dark:border-white/10">
-              <div className="w-10 h-1 rounded-full bg-stone-400/40 dark:bg-white/20 mx-auto mb-3" />
+            {/* Fixed Top Swipe-to-Dismiss Drag Handle & Header */}
+            <div
+              onTouchStart={handleSheetTouchStart}
+              onTouchMove={handleSheetTouchMove}
+              onTouchEnd={handleSheetTouchEnd}
+              className="shrink-0 px-4 pt-3 pb-3.5 border-b border-stone-200/75 dark:border-white/10 touch-none"
+            >
+              <div className="w-11 h-1.5 rounded-full bg-stone-400/45 dark:bg-white/25 mx-auto mb-3" />
 
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <h2 className="font-amiri text-lg font-bold text-stone-900 dark:text-stone-100 leading-tight truncate">
+                  <h2 className="font-amiri text-lg font-bold text-stone-900 dark:text-[#FAF6EC] leading-tight truncate">
                     أقسام المنصة المباركة
                   </h2>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
-                    اختر القسم للانتقال المباشر
+                  <p className="text-[11px] text-stone-500 dark:text-stone-300 truncate mt-0.5">
+                    اختر القسم أو اسحب للأسفل للإغلاق
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
+                  {onOpenNotifications && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        setIsMoreOpen(false);
+                        onOpenNotifications('permissions');
+                      }}
+                      className="w-10 h-10 rounded-full apple-glass-orb text-emerald-800 dark:text-emerald-300 flex items-center justify-center cursor-pointer native-tap shrink-0"
+                      aria-label="الأذونات والإشعارات"
+                      title="الأذونات وإشعارات الخلفية"
+                    >
+                      <Bell className="w-4 h-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={toggleDarkMode}
-                    className="h-9 px-3 rounded-full apple-glass-orb text-xs font-semibold text-stone-700 dark:text-[#E6BA56] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      toggleDarkMode();
+                    }}
+                    className="h-10 px-3 rounded-full apple-glass-orb text-xs font-semibold text-stone-700 dark:text-[#E6BA56] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap native-tap"
                   >
                     {isDarkMode ? <Sun className="w-3.5 h-3.5 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
                     <span>{isDarkMode ? 'نهاري' : 'ليلي'}</span>
@@ -145,7 +212,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
                   <button
                     type="button"
                     onClick={() => setIsMoreOpen(false)}
-                    className="w-9 h-9 rounded-full apple-glass-orb text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                    className="w-10 h-10 rounded-full apple-glass-orb text-stone-600 hover:text-stone-900 dark:text-stone-200 dark:hover:text-white flex items-center justify-center cursor-pointer shrink-0 native-tap"
                     aria-label="إغلاق قائمة الأقسام"
                   >
                     <X className="w-4 h-4" />
@@ -160,7 +227,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
               <button
                 type="button"
                 onClick={() => handleSelectTab('haramain')}
-                className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-right transition-all cursor-pointer ${
+                className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-right transition-all cursor-pointer native-tap ${
                   activeTab === 'haramain'
                     ? 'bg-gradient-to-l from-emerald-900 to-[#061812] text-white border-amber-400/55 shadow-md'
                     : 'bg-gradient-to-l from-emerald-950/92 to-[#071D15] text-white border-white/15 hover:border-amber-400/45'
@@ -188,7 +255,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
                 <ArrowUpLeft className="w-4 h-4 text-[#E6BA56] shrink-0" />
               </button>
 
-              {/* Exact 2x2 Balanced Section Grids (Vertical-stack tiles for full text room) */}
+              {/* Exact 2x2 Balanced Section Grids */}
               {groupedMoreTabs.map((group) => (
                 <div key={group.title} className="space-y-2">
                   <div className="text-[11px] font-bold text-amber-800 dark:text-[#E6BA56] px-1">
@@ -203,10 +270,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
                           key={tab.id}
                           type="button"
                           onClick={() => handleSelectTab(tab.id)}
-                          className={`w-full min-w-0 p-3 rounded-2xl text-right transition-all flex flex-col items-start justify-between gap-2 cursor-pointer min-h-[86px] ${
+                          className={`w-full min-w-0 p-3 rounded-2xl text-right transition-all flex flex-col items-start justify-between gap-2 cursor-pointer min-h-[86px] native-tap ${
                             isCurrent
                               ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
-                              : 'bg-white/70 dark:bg-white/[0.045] border border-stone-200/75 dark:border-white/10 text-stone-900 dark:text-stone-100 hover:bg-white dark:hover:bg-white/[0.08]'
+                              : 'bg-white/75 dark:bg-white/[0.05] border border-stone-200/75 dark:border-white/10 text-stone-900 dark:text-[#FAF6EC] hover:bg-white dark:hover:bg-white/[0.08]'
                           }`}
                         >
                           <div className="w-8 h-8 rounded-xl bg-amber-500/14 dark:bg-white/[0.08] flex items-center justify-center text-amber-800 dark:text-[#E6BA56] shrink-0">
@@ -216,7 +283,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
                             <span className="text-xs font-bold leading-snug block truncate">
                               {tab.label}
                             </span>
-                            <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate mt-0.5">
+                            <span className="text-[10px] text-stone-500 dark:text-stone-300/80 block truncate mt-0.5">
                               {tab.desc}
                             </span>
                           </div>
@@ -233,13 +300,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Eye className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56]" />
-                  <strong className="tabular-nums text-stone-900 dark:text-stone-100">{metrics.views}</strong>
+                  <strong className="tabular-nums text-stone-900 dark:text-[#FAF6EC]">{metrics.views}</strong>
                   <span>زيارة</span>
                 </span>
                 <span className="text-stone-300 dark:text-stone-600" aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Heart className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                  <strong className="tabular-nums text-stone-900 dark:text-stone-100">{metrics.dedications}</strong>
+                  <strong className="tabular-nums text-stone-900 dark:text-[#FAF6EC]">{metrics.dedications}</strong>
                   <span>إهداء</span>
                 </span>
               </div>
@@ -255,10 +322,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
         </div>
       )}
 
-      {/* Apple iOS 26 Floating Liquid Glass 5-Tab Capsule Dock */}
+      {/* Native Floating Apple Liquid Glass 5-Tab Capsule Dock */}
       <nav
         aria-label="التنقل السفلي"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-40 max-w-md mx-auto pointer-events-none pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-2 inset-x-3 z-40 max-w-md mx-auto pointer-events-none pb-[env(safe-area-inset-bottom)]"
       >
         <div className="pointer-events-auto relative rounded-full liquid-glass-nav p-1.5">
           {/* Specular Top Glass Edge */}
@@ -267,20 +334,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
           <div className="grid grid-cols-5 gap-1 items-center">
             {mainTabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
+              const isActive =
+                activeTab === tab.id || (tab.id === 'quran' && activeTab === 'mushaf');
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => handleSelectTab(tab.id)}
-                  className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 cursor-pointer relative min-h-[46px] ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 cursor-pointer relative min-h-[48px] native-tap ${
                     isActive
                       ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8] font-bold'
                       : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
                   }`}
                 >
                   <Icon
-                    className={`w-[18px] h-[18px] mb-0.5 transition-transform ${
+                    className={`w-[19px] h-[19px] mb-0.5 transition-transform ${
                       isActive
                         ? 'stroke-[2.3px] text-amber-700 dark:text-[#E6BA56] scale-105'
                         : 'stroke-[1.8px]'
@@ -296,8 +365,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
             {/* Sections Sheet Trigger */}
             <button
               type="button"
-              onClick={() => setIsMoreOpen((prev) => !prev)}
-              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 cursor-pointer relative min-h-[46px] ${
+              onClick={() => {
+                triggerHaptic('selection');
+                setIsMoreOpen((prev) => !prev);
+              }}
+              className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-full transition-all duration-200 cursor-pointer relative min-h-[48px] native-tap ${
                 isMoreActive || isMoreOpen
                   ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8] font-bold'
                   : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
@@ -305,7 +377,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, set
               aria-expanded={isMoreOpen}
             >
               <LayoutGrid
-                className={`w-[18px] h-[18px] mb-0.5 transition-transform ${
+                className={`w-[19px] h-[19px] mb-0.5 transition-transform ${
                   isMoreActive || isMoreOpen
                     ? 'stroke-[2.3px] text-amber-700 dark:text-[#E6BA56] scale-105'
                     : 'stroke-[1.8px]'

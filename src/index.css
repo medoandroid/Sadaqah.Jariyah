@@ -13,6 +13,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Royal Madinah & Apple Liquid Glass Palette */
   --dmda-core-surface: #051610;
   --dmda-canvas-light: #f6f4ef;
@@ -32,6 +33,10 @@
   --dmda-spring-bounce: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.dark {
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -40,12 +45,21 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
+    overscroll-behavior-y: none;
   }
 
   body {
     overflow-x: clip;
+    overscroll-behavior-y: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3 {
@@ -431,13 +445,14 @@
 
 .mushaf-leather-cover-night {
   background:
-    radial-gradient(circle at 50% 15%, rgba(230, 186, 86, 0.05) 0%, transparent 60%),
-    linear-gradient(145deg, #171a21 0%, #0f1217 55%, #090b0f 100%);
+    radial-gradient(circle at 50% 14%, rgba(230, 186, 86, 0.08) 0%, transparent 58%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06) 0%, transparent 60%),
+    linear-gradient(145deg, #0c221a 0%, #071611 55%, #040d0a 100%);
   box-shadow:
-    0 34px 70px -18px rgba(0, 0, 0, 0.78),
-    inset 0 1.5px 2px rgba(230, 186, 86, 0.22),
-    inset 0 -3px 6px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(230, 186, 86, 0.24);
+    0 34px 70px -18px rgba(0, 0, 0, 0.82),
+    inset 0 1.5px 2px rgba(230, 186, 86, 0.28),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(230, 186, 86, 0.26);
 }
 
 /* Gold tooled double-line inset border on leather cover */
@@ -460,9 +475,21 @@
 
 .mushaf-paper-grain-night {
   background-image:
-    radial-gradient(rgba(230, 186, 86, 0.03) 1px, transparent 0),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(0, 0, 0, 0.16) 100%);
-  background-size: 20px 20px, 100% 100%;
+    radial-gradient(rgba(230, 186, 86, 0.04) 1px, transparent 0),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(4, 14, 10, 0.14) 100%);
+  background-size: 22px 22px, 100% 100%;
+}
+
+/* Subtle center gutter shadow for dark emerald velvet pages (placed behind calligraphy) */
+.mushaf-curve-night {
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.08) 5%,
+    rgba(255, 248, 226, 0.035) 26%,
+    rgba(255, 255, 255, 0.008) 76%,
+    rgba(0, 0, 0, 0.14) 100%
+  );
 }
 
 /* Curved 3D page illumination (right page arches into left spine gutter) */
@@ -536,10 +563,10 @@
 .mushaf-stack-edge-night {
   background: repeating-linear-gradient(
     to right,
-    #252a34 0px,
-    #252a34 1.5px,
-    #14181f 1.5px,
-    #14181f 2.5px
+    #1c352a 0px,
+    #1c352a 1.5px,
+    #0e1f18 1.5px,
+    #0e1f18 2.5px
   );
   box-shadow:
     inset 0 2px 4px rgba(0, 0, 0, 0.45),
@@ -558,7 +585,7 @@
   );
 }
 
-/* Warm ambient desk reading lamp overlay */
+/* Warm ambient desk reading lamp overlay (Light mode) */
 .mushaf-reading-lamp {
   background: radial-gradient(
     ellipse 70% 58% at 50% 24%,
@@ -567,6 +594,16 @@
     rgba(10, 8, 5, 0.22) 100%
   );
   mix-blend-mode: soft-light;
+}
+
+/* Gentle warm overhead ambient aura for Night mode (zero darkening over text) */
+.mushaf-reading-lamp-night {
+  background: radial-gradient(
+    ellipse 70% 45% at 50% 8%,
+    rgba(230, 186, 86, 0.09) 0%,
+    rgba(230, 186, 86, 0.03) 48%,
+    transparent 100%
+  );
 }
 
 .mushaf-page-leaf {
@@ -802,6 +839,31 @@
   transform: translateY(0px) scale(0.985);
 }
 
+/* Native-App View Transition & Tactile Press Utilities */
+@keyframes nativeViewEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-native-view {
+  animation: nativeViewEnter 0.22s var(--dmda-spring-ease) both;
+  will-change: transform, opacity;
+}
+
+.native-tap {
+  transition: transform 0.14s var(--dmda-spring-ease), opacity 0.14s ease;
+}
+
+.native-tap:active {
+  transform: scale(0.96);
+}
+
 /* Respect Reduced Motion Accessibility Preference */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -809,6 +871,7 @@
   }
   .animate-fade-in-up,
   .animate-fade-scale,
+  .animate-native-view,
   .animate-subtle-float,
   .animate-amber-glow,
   .shimmer-bg {
@@ -817,7 +880,8 @@
   }
   .dmda-glass-card:hover,
   .dmda-tactile-btn:hover,
-  .hover-lift:hover {
+  .hover-lift:hover,
+  .native-tap:active {
     transform: none !important;
   }
 }

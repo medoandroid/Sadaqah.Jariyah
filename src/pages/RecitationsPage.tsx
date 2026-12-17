@@ -33,6 +33,7 @@ import { EXPANDED_RECITERS, RIWAYAT, getSurahAudioUrl } from '../data/reciters';
 import { useAudio } from '../context/AudioContext';
 import { Reciter } from '../types';
 import { recordDedication } from '../services/dedicationService';
+import { triggerHaptic } from '../utils/haptics';
 import { RiwayahDropdownSelector } from '../components/RiwayahDropdownSelector';
 import { ReciterDropdownSelector } from '../components/ReciterDropdownSelector';
 import { PlaylistsSection } from '../components/PlaylistsSection';
@@ -217,53 +218,61 @@ export const RecitationsPage: React.FC = () => {
       
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900/95 text-amber-200 text-xs font-semibold shadow-2xl backdrop-blur-md border border-amber-500/30 animate-in fade-in zoom-in-95 duration-200">
-          {toastMsg}
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full liquid-glass-hud text-stone-100 text-xs font-semibold flex items-center gap-2 animate-fade-scale">
+          <Sparkles className="w-4 h-4 text-[#E6BA56] shrink-0" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Page Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 dark:bg-stone-800 border border-amber-500/20 text-amber-900 dark:text-amber-300 text-xs font-semibold">
-          <Headphones className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-          <span>المكتبة الصوتية والوسائط القرآنية المتكاملة (MP3Quran API)</span>
+      {/* Apple Liquid Glass Page Header */}
+      <div className="p-6 sm:p-8 rounded-[30px] liquid-glass-panel text-center space-y-4">
+        <div className="max-w-3xl mx-auto space-y-2.5">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-[#F5D37B] tracking-wide">
+            <Headphones className="w-4 h-4 shrink-0" />
+            <span>المكتبة الصوتية والوسائط القرآنية المتكاملة</span>
+          </div>
+          <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-[#FAF6EC] tracking-tight">
+            التلاوات القرآنية والوسائط المباركة
+          </h1>
+          <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-[#D8E2DC] leading-relaxed">
+            استمع لكتاب الله بأصوات كبار قراء العالم الإسلامي بمختلف الروايات، وتصفح الإذاعات المباشرة، وبث الحرمين، والتفاسير الصوتية، ومقاطع التدبر.
+          </p>
         </div>
-        <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100">
-          التلاوات القرآنية والوسائط المباركة
-        </h1>
-        <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed">
-          استمع لكتاب الله بأصوات كبار قراء العالم الإسلامي بمختلف الروايات، وتصفح الإذاعات المباشرة، وبث الحرمين، والتفاسير الصوتية، ومقاطع التدبر.
-        </p>
-      </div>
 
-      {/* Multi-Tab Switcher Bar */}
-      <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 scrollbar-none max-w-4xl mx-auto">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const isSelected = activeMediaTab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setActiveMediaTab(t.key)}
-              className={`flex items-center gap-2 py-2.5 px-3.5 sm:px-4 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 active:scale-95 ${
-                isSelected
-                  ? 'bg-amber-800 text-white shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-850 hover:bg-stone-200 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{t.label}</span>
-              {t.badge && (
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-medium ${
-                  isSelected ? 'bg-amber-700 text-amber-200' : 'bg-stone-200 dark:bg-stone-750 text-stone-600 dark:text-stone-300'
-                }`}>
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {/* Apple Liquid Glass Segmented Multi-Tab Switcher */}
+        <div className="flex items-center justify-start sm:justify-center gap-1 p-1.5 rounded-2xl liquid-glass-track overflow-x-auto scrollbar-none max-w-4xl mx-auto">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const isSelected = activeMediaTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setActiveMediaTab(t.key);
+                }}
+                className={`flex items-center gap-2 min-h-[42px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0 native-tap ${
+                  isSelected
+                    ? 'apple-glass-pill-active text-emerald-950 dark:text-[#FCE7A8]'
+                    : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-amber-700 dark:text-[#E6BA56]' : ''}`} />
+                <span>{t.label}</span>
+                {t.badge && (
+                  <span
+                    className={`text-[10px] font-semibold tabular-nums ${
+                      isSelected ? 'text-amber-800 dark:text-[#E6BA56]' : 'text-stone-400 dark:text-stone-400'
+                    }`}
+                  >
+                    · {t.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* TAB 1: SURAHS DIRECTORY & RECITERS SELECTORS */}
@@ -319,36 +328,45 @@ export const RecitationsPage: React.FC = () => {
             />
           </div>
 
-          {/* Quick Action Pills: Timing Explorer & Recent Reads */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-amber-50/70 dark:bg-stone-900 border border-amber-500/20 shadow-2xs">
+          {/* Quick Action Services Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl liquid-glass-panel">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-                خدمات متقدمة للتلاوة:
+                خدمات التلاوة المتقدمة:
               </span>
 
               <button
                 type="button"
-                onClick={() => setShowTimingModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:border-amber-500 text-amber-900 dark:text-amber-300 text-xs font-semibold shadow-2xs transition active:scale-95 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setShowTimingModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full apple-glass-orb text-amber-900 dark:text-[#FCE7A8] text-xs font-semibold native-tap cursor-pointer"
               >
-                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>تزامن وتوقيت الآيات (Ayat Timing)</span>
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-[#E6BA56]" />
+                <span>تزامن وتوقيت الآيات</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setShowLiveTVModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 hover:border-amber-500 text-stone-800 dark:text-stone-200 text-xs font-semibold shadow-2xs transition active:scale-95 cursor-pointer"
+                onClick={() => {
+                  triggerHaptic('selection');
+                  setShowLiveTVModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full apple-glass-orb text-stone-800 dark:text-[#F5EFE2] text-xs font-semibold native-tap cursor-pointer"
               >
-                <Tv className="w-3.5 h-3.5 text-amber-600" />
+                <Tv className="w-3.5 h-3.5 text-amber-600 dark:text-[#E6BA56]" />
                 <span>بث مباشر للحرمين الشريفين</span>
               </button>
             </div>
 
             <button
               type="button"
-              onClick={() => setShowRecentReads(!showRecentReads)}
-              className="text-xs text-amber-800 dark:text-amber-400 hover:underline font-semibold cursor-pointer"
+              onClick={() => {
+                triggerHaptic('selection');
+                setShowRecentReads(!showRecentReads);
+              }}
+              className="text-xs text-amber-800 dark:text-[#F5D37B] hover:underline font-bold cursor-pointer"
             >
               {showRecentReads ? 'إخفاء أحدث التسجيلات' : `أحدث التسجيلات المضافة (${recentReads.length})`}
             </button>
@@ -356,21 +374,21 @@ export const RecitationsPage: React.FC = () => {
 
           {/* Recent Reads Box */}
           {showRecentReads && recentReads.length > 0 && (
-            <div className="p-4 sm:p-5 rounded-2xl bg-stone-50 dark:bg-stone-850/80 border border-stone-200 dark:border-stone-800 space-y-3 animate-in fade-in duration-150">
-              <div className="flex items-center gap-2 text-xs font-bold text-stone-800 dark:text-stone-200">
-                <Sparkles className="w-4 h-4 text-amber-600" />
-                <span>أحدث التلاوات المرفوعة حديثاً في خوادم MP3Quran:</span>
+            <div className="p-4 sm:p-5 rounded-2xl liquid-glass-panel space-y-3 animate-fade-scale">
+              <div className="flex items-center gap-2 text-xs font-bold text-stone-800 dark:text-[#FAF6EC]">
+                <Sparkles className="w-4 h-4 text-amber-600 dark:text-[#E6BA56]" />
+                <span>أحدث التلاوات الصوتية المضافة مؤخراً:</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {recentReads.map((read) => (
                   <div
                     key={read.id}
-                    className="p-3 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-750 text-xs space-y-1"
+                    className="p-3 rounded-xl bg-white/75 dark:bg-white/[0.05] border border-stone-200/80 dark:border-white/10 text-xs space-y-1"
                   >
-                    <span className="font-bold text-stone-900 dark:text-stone-100 block truncate">
+                    <span className="font-bold text-stone-900 dark:text-[#FAF6EC] block truncate">
                       {read.name}
                     </span>
-                    <span className="text-[10px] text-stone-400 block truncate">
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block truncate">
                       {read.moshaf?.[0]?.name || 'مصحف كامل'}
                     </span>
                   </div>
@@ -381,17 +399,20 @@ export const RecitationsPage: React.FC = () => {
 
           {/* Reciters Directory Section */}
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl liquid-glass-panel">
               <div className="flex items-center gap-3">
-                <Radio className="w-4 h-4 text-amber-800 dark:text-amber-400" />
-                <span className="font-bold text-stone-800 dark:text-stone-200 text-sm">
+                <Radio className="w-4 h-4 text-amber-800 dark:text-[#E6BA56]" />
+                <span className="font-bold text-stone-800 dark:text-[#FAF6EC] text-sm">
                   أصوات القراء المتاحين ({filteredReciters.length})
                 </span>
 
                 <button
                   type="button"
-                  onClick={() => setShowReciterGrid(!showReciterGrid)}
-                  className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-amber-300 dark:border-stone-700 bg-amber-50/80 dark:bg-stone-800 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-stone-750 transition-colors cursor-pointer"
+                  onClick={() => {
+                    triggerHaptic('selection');
+                    setShowReciterGrid(!showReciterGrid);
+                  }}
+                  className="text-xs font-bold px-3 min-h-[36px] rounded-full apple-glass-orb text-amber-900 dark:text-[#FCE7A8] native-tap cursor-pointer"
                 >
                   {showReciterGrid ? 'إخفاء شبكة البطاقات' : 'عرض شبكة البطاقات'}
                 </button>
@@ -405,7 +426,7 @@ export const RecitationsPage: React.FC = () => {
                     value={reciterSearch}
                     onChange={(e) => setReciterSearch(e.target.value)}
                     placeholder="ابحث عن اسم القارئ..."
-                    className="w-full pr-10 pl-8 py-2 text-xs bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 rounded-xl focus:outline-hidden focus:border-amber-700 text-stone-900 dark:text-stone-100 placeholder:text-stone-400 transition-colors"
+                    className="w-full pr-10 pl-8 py-2.5 text-xs bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/12 rounded-xl focus:outline-hidden focus:border-amber-600 text-stone-900 dark:text-[#FAF6EC] placeholder:text-stone-400 transition-colors"
                   />
                   {reciterSearch && (
                     <button

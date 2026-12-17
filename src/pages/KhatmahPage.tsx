@@ -17,6 +17,7 @@ import { getKhatmahData, reserveJuz, completeJuz } from '../services/khatmahServ
 import { HONORED_PERSONS } from '../data/persons';
 import { userProfileService } from '../services/userProfileService';
 import { CustomSelect } from '../components/CustomSelect';
+import { triggerHaptic } from '../utils/haptics';
 
 const JUZ_START_SURAH: number[] = [
   1, 2, 2, 3, 4, 4, 5, 6, 7, 8,
@@ -97,20 +98,21 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
       
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-stone-900/95 text-amber-200 text-xs font-semibold shadow-xl backdrop-blur-md border border-amber-500/30 animate-in fade-in zoom-in-95 duration-200">
-          {toastMsg}
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full liquid-glass-hud text-stone-100 text-xs font-semibold animate-fade-scale flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[#E6BA56] shrink-0" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <div className="text-xs font-semibold text-amber-800 dark:text-[#E6BA56] tracking-wide">
+      {/* Apple Liquid Glass Header */}
+      <div className="p-6 sm:p-8 rounded-[30px] liquid-glass-panel text-center space-y-3">
+        <div className="text-xs font-bold text-amber-800 dark:text-[#F5D37B] tracking-wide">
           الختمة القرآنية التشاركية
         </div>
-        <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-stone-100">
+        <h1 className="font-amiri text-3xl sm:text-5xl font-bold text-stone-900 dark:text-[#FAF6EC]">
           ختمة القرآن الكريم المهداة
         </h1>
-        <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-stone-300 leading-relaxed">
+        <p className="font-amiri text-base sm:text-lg text-stone-600 dark:text-[#D8E2DC] leading-relaxed max-w-2xl mx-auto">
           شارك معنا في قراءة أجزاء من القرآن الكريم وإهداء ثوابها لأرواح: رمضان الشهاوي، الشهاوي الشهاوي، الشافعي الشهاوي، واحمد الشهاوي.
         </p>
       </div>
@@ -256,17 +258,24 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
                 <div className="pt-2.5 border-t border-stone-200/60 dark:border-white/10 space-y-1.5">
                   <button
                     type="button"
-                    onClick={() => onOpenSurah(startSurahNum)}
-                    className="w-full py-1.5 px-2.5 rounded-xl border border-stone-200/80 dark:border-white/12 bg-white/70 dark:bg-white/6 hover:border-amber-400 text-stone-700 dark:text-stone-200 text-[11px] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    onClick={() => {
+                      triggerHaptic('selection');
+                      onOpenSurah(startSurahNum);
+                    }}
+                    className="w-full min-h-[38px] px-2.5 rounded-xl border border-stone-200/80 dark:border-white/12 bg-white/75 dark:bg-white/6 hover:border-amber-400 text-stone-700 dark:text-[#F5EFE2] text-xs font-semibold transition-colors cursor-pointer native-tap flex items-center justify-center gap-1.5"
                   >
-                    <BookOpen className="w-3 h-3 text-amber-700 dark:text-[#E6BA56]" />
+                    <BookOpen className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56]" />
                     <span>افتح للقراءة</span>
                   </button>
 
                   {isAvailable && (
                     <button
-                      onClick={() => handleOpenReserve(juz)}
-                      className="w-full py-2 px-3 rounded-xl dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('selection');
+                        handleOpenReserve(juz);
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-xl dmda-gold-gradient hover:brightness-110 text-white text-xs font-bold transition-all cursor-pointer native-tap flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>احجز هذا الجزء</span>
@@ -275,8 +284,12 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
 
                   {isReserved && (
                     <button
-                      onClick={() => handleComplete(juz.juzNumber, juz.name)}
-                      className="w-full py-2 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('success');
+                        handleComplete(juz.juzNumber, juz.name);
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer native-tap flex items-center justify-center gap-1.5"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>تأكيد إتمام القراءة</span>
@@ -317,7 +330,7 @@ export const KhatmahPage: React.FC<KhatmahPageProps> = ({ onOpenSurah }) => {
                   value={readerName}
                   onChange={(e) => setReaderName(e.target.value)}
                   placeholder={profile.userName || 'فاعل خير'}
-                  className="w-full px-3 py-2 text-xs bg-stone-50 dark:bg-stone-850 border border-stone-200 dark:border-stone-750 text-stone-900 dark:text-stone-100 rounded-xl focus:outline-hidden focus:border-amber-700"
+                  className="w-full px-3.5 py-2.5 text-xs bg-white/80 dark:bg-black/25 border border-stone-200/80 dark:border-white/15 text-stone-900 dark:text-[#FAF6EC] rounded-xl focus:outline-hidden focus:border-amber-600"
                 />
               </div>
 
