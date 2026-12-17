@@ -22,9 +22,11 @@ import { BackupRestoreModal } from './components/BackupRestoreModal';
 import { EgyptianCompanionModal } from './components/EgyptianCompanionModal';
 import { FloatingSebhaWidget } from './components/FloatingSebhaWidget';
 import { FloatingSebhaInfoModal } from './components/FloatingSebhaInfoModal';
-import { NotificationSettingsModal } from './components/NotificationSettingsModal';
+import { NotificationSettingsModal, NotificationsHubTab } from './components/NotificationSettingsModal';
 import { floatingSebhaService } from './services/floatingSebhaService';
 import { notificationService } from './services/notificationService';
+import { prayerTimesService } from './services/prayerTimesService';
+import { backgroundNotificationBridge } from './services/backgroundNotificationBridge';
 import { metricsService } from './services/metricsService';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -94,6 +96,12 @@ function AppContent() {
   const [isFloatingSebhaOpen, setIsFloatingSebhaOpen] = useState<boolean>(() => floatingSebhaService.isOpen());
   const [isFloatingInfoOpen, setIsFloatingInfoOpen] = useState<boolean>(false);
   const [isNotificationsModalOpen, setIsNotificationsModalOpen] = useState<boolean>(false);
+  const [notificationsInitialTab, setNotificationsInitialTab] = useState<NotificationsHubTab>('permissions');
+
+  const openNotificationsHub = (tab: NotificationsHubTab = 'permissions') => {
+    setNotificationsInitialTab(tab);
+    setIsNotificationsModalOpen(true);
+  };
 
   // Subscribe to floating sebha service updates
   useEffect(() => {
@@ -102,13 +110,50 @@ function AppContent() {
     });
   }, []);
 
-  // Initialize background notification scheduler if user enabled it
+  // Initialize background notification scheduler & Service Worker click routing
   useEffect(() => {
     const settings = notificationService.getSettings();
     if (settings.enabled && notificationService.getPermissionStatus() === 'granted') {
       notificationService.startBackgroundScheduler();
     }
+    prayerTimesService.syncScheduleToBackground();
+
+    // Handle fresh app launch from a closed-app background notification click (?tab=...&action=play_adhan)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const deepTab = params.get('tab');
+      const deepAction = params.get('action');
+      if (deepTab) {
+        setActiveTab(deepTab);
+        userStateService.saveState({ activeTab: deepTab });
+      }
+      if (deepAction === 'play_adhan') {
+        setTimeout(() => {
+          prayerTimesService.playAdhan();
+        }, 400);
+      }
+      if (deepTab || deepAction) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch {
+      // Ignore malformed query string
+    }
+
+    // Handle notification click routing while app window is already open
+    const unsubSwNav = backgroundNotificationBridge.onServiceWorkerEvent((event) => {
+      if (event.type === 'NOTIFICATION_NAVIGATE') {
+        if (event.tab) {
+          setActiveTab(event.tab);
+          userStateService.saveState({ activeTab: event.tab });
+        }
+        if (event.playAdhan) {
+          prayerTimesService.playAdhan();
+        }
+      }
+    });
+
     return () => {
+      unsubSwNav();
       notificationService.stopBackgroundScheduler();
     };
   }, []);
@@ -263,6 +308,7 @@ function AppContent() {
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenOfflineManager={() => setIsOfflineModalOpen(true)}
         onOpenPrayerTimes={() => setIsPrayerTimesOpen(true)}
+        onOpenNotifications={(tab) => openNotificationsHub(tab || 'permissions')}
         onOpenBackup={() => setIsBackupOpen(true)}
         onOpenEgyptianCompanion={() => setIsEgyptianCompanionOpen(true)}
       />
@@ -276,6 +322,7 @@ function AppContent() {
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenOfflineManager={() => setIsOfflineModalOpen(true)}
         onOpenPrayerTimes={() => setIsPrayerTimesOpen(true)}
+        onOpenNotifications={(tab) => openNotificationsHub(tab || 'permissions')}
         onOpenBackup={() => setIsBackupOpen(true)}
       />
 
@@ -388,7 +435,9 @@ function AppContent() {
           )}
 
           {activeTab === 'prayer' && (
-            <PrayerTimesPage />
+            <PrayerTimesPage
+              onOpenNotifications={(tab) => openNotificationsHub(tab || 'permissions')}
+            />
           )}
 
           {activeTab === 'haramain' && (
@@ -444,6 +493,10 @@ function AppContent() {
       <PrayerTimesModal
         isOpen={isPrayerTimesOpen}
         onClose={() => setIsPrayerTimesOpen(false)}
+        onOpenNotifications={(tab) => {
+          setIsPrayerTimesOpen(false);
+          openNotificationsHub(tab || 'permissions');
+        }}
       />
 
       {/* Local Data Backup & Safe Restore Modal */}
@@ -476,10 +529,11 @@ function AppContent() {
         onOpenInfoModal={() => setIsFloatingInfoOpen(true)}
       />
 
-      {/* Scheduled Dhikr Notifications Modal */}
+      {/* Unified Background Notifications Hub (Prayer Times + Periodic Dhikr) */}
       <NotificationSettingsModal
         isOpen={isNotificationsModalOpen}
         onClose={() => setIsNotificationsModalOpen(false)}
+        initialTab={notificationsInitialTab}
       />
 
       {/* Floating Sebha & Out-of-app Capabilities Info Modal */}
@@ -488,7 +542,7 @@ function AppContent() {
         onClose={() => setIsFloatingInfoOpen(false)}
         onOpenNotifications={() => {
           setIsFloatingInfoOpen(false);
-          setIsNotificationsModalOpen(true);
+          openNotificationsHub('dhikr');
         }}
       />
 

@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calendar, Heart, Sparkles, BookOpen, Wifi, WifiOff, Clock, FileJson } from 'lucide-react';
+import { Calendar, Heart, Sparkles, BookOpen, Wifi, WifiOff, Clock, FileJson, Bell, BellRing } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { userProfileService, UserProfile } from '../services/userProfileService';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { prayerTimesService } from '../services/prayerTimesService';
 import { PrayerTimesResult } from '../utils/prayerTimes';
+import { backgroundNotificationBridge, BackgroundEngineStatus } from '../services/backgroundNotificationBridge';
+import type { NotificationsHubTab } from './NotificationSettingsModal';
 
 export const IslamicHeaderBar: React.FC<{
   onOpenKhatmah: () => void;
@@ -12,6 +14,7 @@ export const IslamicHeaderBar: React.FC<{
   onOpenProfile: () => void;
   onOpenOfflineManager?: () => void;
   onOpenPrayerTimes?: () => void;
+  onOpenNotifications?: (tab?: NotificationsHubTab) => void;
   onOpenBackup?: () => void;
   onOpenEgyptianCompanion?: () => void;
 }> = ({
@@ -19,16 +22,26 @@ export const IslamicHeaderBar: React.FC<{
   onOpenProfile,
   onOpenOfflineManager,
   onOpenPrayerTimes,
+  onOpenNotifications,
   onOpenBackup,
   onOpenEgyptianCompanion,
 }) => {
   const [profile, setProfile] = useState<UserProfile>(userProfileService.getProfile());
   const { isOnline, isFullyOfflineReady } = useOfflineSync();
   const [prayerData, setPrayerData] = useState<PrayerTimesResult>(() => prayerTimesService.getPrayerTimes());
+  const [bridgeStatus, setBridgeStatus] = useState<BackgroundEngineStatus>(() =>
+    backgroundNotificationBridge.getStatus()
+  );
 
   useEffect(() => {
     return prayerTimesService.subscribe((res) => {
       setPrayerData(res);
+    });
+  }, []);
+
+  useEffect(() => {
+    return backgroundNotificationBridge.subscribeStatus((status) => {
+      setBridgeStatus(status);
     });
   }, []);
 
@@ -39,6 +52,7 @@ export const IslamicHeaderBar: React.FC<{
   }, []);
 
   const nextPrayerPreview = prayerData.nextPrayer;
+  const isNotifReady = bridgeStatus.permission === 'granted';
 
   const { hijriFormatted, gregorianFormatted } = useMemo(() => {
     const now = new Date();
@@ -128,6 +142,27 @@ export const IslamicHeaderBar: React.FC<{
               ) : (
                 <span>المواقيت</span>
               )}
+            </button>
+          )}
+
+          {onOpenNotifications && (
+            <button
+              onClick={() => onOpenNotifications('permissions')}
+              className={`inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isNotifReady
+                  ? 'text-emerald-800 dark:text-emerald-300 hover:text-emerald-950 dark:hover:text-emerald-200 font-medium'
+                  : 'text-amber-800 dark:text-[#E6BA56] hover:text-amber-950 dark:hover:text-[#FCE7A8] font-semibold'
+              }`}
+              title="مركز الأذونات وإشعارات الصلاة والأذكار في الخلفية"
+            >
+              {isNotifReady ? (
+                <BellRing className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              ) : (
+                <Bell className="w-3.5 h-3.5 text-amber-700 dark:text-[#E6BA56] shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {isNotifReady ? 'إشعارات مفعّلة' : 'تفعيل الإشعارات'}
+              </span>
             </button>
           )}
 

@@ -740,9 +740,59 @@ export function buildResultFromAlAdhan(
 }
 
 /**
- * Fetches real prayer times from AlAdhan API with robust multi-layer fallback:
- * 1. Live AlAdhan REST API (v1/timings or v1/timingsByCity)
- * 2. Multi-day Local Storage Cache
+ * Maps ISO 3166-1 alpha-2 country code to the official AlAdhan calculation method
+ */
+export function getRecommendedMethodForCountry(countryCode?: string): number {
+  const code = (countryCode || '').trim().toUpperCase();
+  switch (code) {
+    case 'EG':
+    case 'SD':
+    case 'LY':
+    case 'SY':
+    case 'LB':
+    case 'PS':
+    case 'JO':
+    case 'IQ':
+      return 5; // الهيئة المصرية العامة للمساحة
+    case 'SA':
+    case 'YE':
+      return 4; // جامعة أم القرى بمكة المكرمة
+    case 'KW':
+      return 9; // دولة الكويت
+    case 'QA':
+      return 10; // دولة قطر
+    case 'AE':
+      return 15; // الهيئة العامة للشؤون الإسلامية والأوقاف - الإمارات
+    case 'BH':
+    case 'OM':
+      return 8; // منطقة الخليج العربي
+    case 'TR':
+      return 13; // رئاسة الشؤون الدينية التركية (ديانت)
+    case 'US':
+    case 'CA':
+      return 2; // ISNA
+    case 'PK':
+    case 'IN':
+    case 'BD':
+    case 'AF':
+      return 1; // جامعة كراتشي
+    case 'SG':
+      return 11; // سنغافورة MUIS
+    case 'FR':
+      return 12; // فرنسا UOIF
+    case 'RU':
+      return 14; // روسيا
+    case 'IR':
+      return 7; // طهران
+    default:
+      return 3; // رابطة العالم الإسلامي
+  }
+}
+
+/**
+ * Fetches real prayer times from AlAdhan API with exact coordinate precision & multi-layer fallback:
+ * 1. Live AlAdhan REST API (exact coordinates preferred for GPS/custom addresses)
+ * 2. Multi-day Local Storage Cache (keyed by exact rounded coordinates so changing address never returns stale times)
  * 3. High-precision Astronomical Engine Fallback
  */
 export async function fetchRealPrayerTimes(
@@ -755,20 +805,23 @@ export async function fetchRealPrayerTimes(
   const yearStr = String(date.getFullYear());
   const dateParam = `${dayStr}-${monthStr}-${yearStr}`;
 
-  const cacheKey = `prayer_aladhan_v4_${city.id}_${methodId}_${dateParam}`;
-  const lastKnownKey = `prayer_last_known_${city.id}_${methodId}`;
+  const coordKey = `${city.id}_${city.latitude.toFixed(2)}_${city.longitude.toFixed(2)}`;
+  const cacheKey = `prayer_aladhan_v5_${coordKey}_${methodId}_${dateParam}`;
+  const lastKnownKey = `prayer_last_known_v5_${coordKey}_${methodId}`;
 
-  // 1. Attempt Live Fetch from AlAdhan API
+  // 1. Attempt Live Fetch from AlAdhan API (use exact coordinates for pinpoint district/street accuracy)
   try {
     let url = '';
-    if (city.apiCity && city.apiCountry) {
+    if (city.id === 'custom' || (!city.apiCity && !city.apiCountry)) {
+      url = `https://api.aladhan.com/v1/timings/${dateParam}?latitude=${city.latitude}&longitude=${city.longitude}&method=${methodId}`;
+    } else if (city.apiCity && city.apiCountry) {
       url = `https://api.aladhan.com/v1/timingsByCity/${dateParam}?city=${encodeURIComponent(city.apiCity)}&country=${encodeURIComponent(city.apiCountry)}&method=${methodId}`;
     } else {
       url = `https://api.aladhan.com/v1/timings/${dateParam}?latitude=${city.latitude}&longitude=${city.longitude}&method=${methodId}`;
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
 
     const res = await fetch(url, { signal: controller.signal });
     clearTimeout(timeoutId);
@@ -778,16 +831,15 @@ export async function fetchRealPrayerTimes(
       if (json && json.data && json.data.timings) {
         const result = buildResultFromAlAdhan(json.data, date, city, 'api');
 
-        // Cache the raw JSON data for reliable offline use
         try {
           localStorage.setItem(cacheKey, JSON.stringify(json.data));
           localStorage.setItem(lastKnownKey, JSON.stringify(json.data));
-        } catch (e) {}
+        } catch {}
 
         return result;
       }
     }
-  } catch (err) {
+  } catch {
     // Network offline, timeout, or blocked
   }
 
@@ -800,9 +852,9 @@ export async function fetchRealPrayerTimes(
         return buildResultFromAlAdhan(parsedData, date, city, 'cache');
       }
     }
-  } catch (e) {}
+  } catch {}
 
-  // 3. Check last known valid result for this city & method
+  // 3. Check last known valid result for this exact location & method
   try {
     const lastKnown = localStorage.getItem(lastKnownKey);
     if (lastKnown) {
@@ -811,7 +863,7 @@ export async function fetchRealPrayerTimes(
         return buildResultFromAlAdhan(parsedData, date, city, 'cache');
       }
     }
-  } catch (e) {}
+  } catch {}
 
   // 4. Fallback to offline astronomical engine
   return calculatePrayerTimes(
@@ -823,4 +875,81 @@ export async function fetchRealPrayerTimes(
     city.name,
     city.country
   );
+}
+
+function formatIcsLocalDateTime(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+}
+
+/**
+ * Generates an RFC 5545 iCalendar (.ics) file for 7 days of exact prayer times with native OS VALARM triggers.
+ * Works 100% natively on iOS, Android, macOS, and Windows even when the browser is closed or the device is offline.
+ */
+export function generatePrayerCalendarICS(
+  daysResults: PrayerTimesResult[],
+  locationLabel: string,
+  prePrayerMinutes: number,
+  prayerAlerts: Record<'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha', boolean>
+): string {
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Sadaqah Jariyah//Prayer Times Alarms//AR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:مواقيت الصلاة - ${locationLabel}`,
+  ];
+
+  const stamp = formatIcsLocalDateTime(new Date());
+
+  daysResults.forEach((dayRes, dayIdx) => {
+    const items: { id: 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'; name: string; dt: Date; time12: string }[] = [
+      { id: 'fajr', name: 'الفجر', dt: dayRes.fajrDate, time12: dayRes.fajr },
+      { id: 'sunrise', name: 'الشروق', dt: dayRes.sunriseDate, time12: dayRes.sunrise },
+      { id: 'dhuhr', name: 'الظهر', dt: dayRes.dhuhrDate, time12: dayRes.dhuhr },
+      { id: 'asr', name: 'العصر', dt: dayRes.asrDate, time12: dayRes.asr },
+      { id: 'maghrib', name: 'المغرب', dt: dayRes.maghribDate, time12: dayRes.maghrib },
+      { id: 'isha', name: 'العشاء', dt: dayRes.ishaDate, time12: dayRes.isha },
+    ];
+
+    items.forEach((p) => {
+      if (prayerAlerts[p.id] === false) return;
+      const start = formatIcsLocalDateTime(p.dt);
+      const endDate = new Date(p.dt.getTime() + 15 * 60 * 1000);
+      const end = formatIcsLocalDateTime(endDate);
+      const uid = `sadaqah-prayer-${p.id}-${dayIdx}-${p.dt.getTime()}@sadaqah.jariyah`;
+
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${uid}`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${p.id === 'sunrise' ? `شروق الشمس (${p.time12})` : `أذان ${p.name} (${p.time12})`}`,
+        `DESCRIPTION:مواقيت الصلاة الدقيقة حسب عنوان: ${locationLabel} · منصة صدقة جارية - عائلة الشهاوي`,
+        `LOCATION:${locationLabel}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:حان الآن موعد ${p.id === 'sunrise' ? 'الشروق' : `أذان ${p.name}`} بتوقيت ${locationLabel}`,
+        'TRIGGER:PT0M',
+        'END:VALARM'
+      );
+
+      if (prePrayerMinutes > 0 && p.id !== 'sunrise') {
+        lines.push(
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:متبقي ${prePrayerMinutes} دقائق على أذان ${p.name}`,
+          `TRIGGER:-PT${prePrayerMinutes}M`,
+          'END:VALARM'
+        );
+      }
+
+      lines.push('END:VEVENT');
+    });
+  });
+
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
 }

@@ -25,13 +25,15 @@ import {
   ChevronDown,
   LayoutGrid,
   Sun,
-  ArrowUpLeft
+  ArrowUpLeft,
+  Bell
 } from 'lucide-react';
 import { useAudio } from '../context/AudioContext';
 import { useTheme } from '../context/ThemeContext';
 import { userProfileService, UserProfile } from '../services/userProfileService';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { BrandLogo } from './BrandLogo';
+import type { NotificationsHubTab } from './NotificationSettingsModal';
 
 interface NavbarProps {
   activeTab: string;
@@ -41,6 +43,7 @@ interface NavbarProps {
   onOpenProfile?: () => void;
   onOpenOfflineManager?: () => void;
   onOpenPrayerTimes?: () => void;
+  onOpenNotifications?: (tab?: NotificationsHubTab) => void;
   onOpenBackup?: () => void;
 }
 
@@ -52,6 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenProfile,
   onOpenOfflineManager,
   onOpenPrayerTimes,
+  onOpenNotifications,
   onOpenBackup,
 }) => {
   const { isPlaying, currentSurah, currentRadio } = useAudio();
@@ -404,7 +408,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* Quick Utilities Footer inside Mega Sheet */}
               <div className="mt-4 pt-3.5 border-t border-stone-200/75 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {onOpenNotifications && (
+                    <button
+                      onClick={() => {
+                        setIsMoreOpen(false);
+                        onOpenNotifications('permissions');
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 font-medium cursor-pointer"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>الأذونات والإشعارات</span>
+                    </button>
+                  )}
                   {onOpenOfflineManager && (
                     <button
                       onClick={() => {
@@ -632,14 +648,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span>إهداء ثواب وقراءة الآن</span>
               </button>
 
-              <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                {onOpenNotifications && (
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onOpenNotifications('permissions');
+                    }}
+                    className="min-h-[40px] py-2 px-2 rounded-full apple-glass-orb text-stone-800 dark:text-stone-100 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Bell className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="truncate">الأذونات والإشعارات</span>
+                  </button>
+                )}
                 {onOpenPrayerTimes && (
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);
                       onOpenPrayerTimes();
                     }}
-                    className="py-2 px-1.5 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] py-2 px-2 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-[#E6BA56] shrink-0" />
                     <span className="truncate">المواقيت</span>
@@ -651,7 +679,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setIsMobileMenuOpen(false);
                       onOpenOfflineManager();
                     }}
-                    className="py-2 px-1.5 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] py-2 px-2 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isOnline ? (
                       <Wifi className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -667,10 +695,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       setIsMobileMenuOpen(false);
                       onOpenBackup();
                     }}
-                    className="py-2 px-1.5 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1 cursor-pointer"
+                    className="min-h-[40px] py-2 px-2 rounded-full apple-glass-orb text-stone-700 dark:text-stone-200 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <FileJson className="w-3.5 h-3.5 text-amber-600 dark:text-[#E6BA56] shrink-0" />
-                    <span className="truncate">نسخ</span>
+                    <span className="truncate">نسخ احتياطي</span>
                   </button>
                 )}
               </div>
